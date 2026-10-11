@@ -24,6 +24,9 @@ async function saveClient(formData: FormData) {
   const { error } = id ? await db.from('clients').update(row).eq('id', id) : await db.from('clients').insert(row);
   if (error) await logJob(db, 'admin', `Save client failed: ${error.message}`, 'error');
   else await logJob(db, 'admin', `${id ? 'Updated' : 'Added'} client ${row.email}`);
+  // If this person already has a login, link it now (the signup trigger only links new users).
+  const { data: profile } = await db.from('profiles').select('id').ilike('email', row.email).maybeSingle();
+  if (profile) await db.from('clients').update({ profile_id: profile.id }).eq('email', row.email).is('profile_id', null);
   revalidatePath('/admin/clients');
 }
 

@@ -14,6 +14,7 @@ interface Input {
     domains?: string[];
     onlyShopify?: boolean;
     onlyNew?: boolean;
+    onlyRecentActivity?: boolean;
     maxConcurrency?: number;
 }
 
@@ -36,7 +37,7 @@ if (mode === 'domains' && !(input.domains ?? []).length) {
 let groups: AdvertiserGroup[];
 if (mode === 'domains') {
     groups = (input.domains ?? []).map((d) => hostOf(d)).filter((d): d is string => !!d).map((domain) => ({
-        pageId: '', pageName: '', keyword: '', domain, adIds: [], videoAds: 0, firstAdSeen: null, lastAdSeen: null, sampleLinks: [],
+        pageId: '', pageName: '', keyword: '', domain, adIds: [], recentAds: 0, videoAds: 0, firstAdSeen: null, lastAdSeen: null, sampleLinks: [],
     }));
 } else {
     groups = await fetchAdvertisers({
@@ -47,8 +48,11 @@ if (mode === 'domains') {
         adLibraryActorId: input.adLibraryActorId ?? 'curious_coder/facebook-ads-library-scraper',
     });
 }
-const withDomain = groups.filter((g) => g.domain);
-log.info(`${groups.length} advertisers found, ${withDomain.length} with a website to check.`);
+// Fresh signal = launched at least one new ad inside the lookback window.
+const lookbackDays = input.lookbackDays ?? 14;
+const sinceIso = new Date(Date.now() - lookbackDays * 86_400_000).toISOString().slice(0, 10);
+const withDomain = groups.filter((g) => g.domain && (mode === 'domains' || !(input.onlyRecentActivity ?? true) || g.recentAds > 0));
+log.info(`${groups.length} advertisers found, ${withDomain.length} with a website and new ads since ${sinceIso}.`);
 
 // 2) Dedupe across runs (named store persists between runs).
 const seenStore = await Actor.openKeyValueStore('dtc-advertisers-seen');
@@ -144,6 +148,7 @@ for (const [domain, g] of byDomain) {
         fbPageId: g.pageId || null,
         fbPageName: g.pageName || null,
         adsCount: g.adIds.length,
+        newAdsLast14d: g.recentAds,
         videoAdsCount: g.videoAds,
         firstAdSeen: g.firstAdSeen,
         lastAdSeen: g.lastAdSeen,
@@ -157,12 +162,13 @@ for (const [domain, g] of byDomain) {
         instagram: f.instagram,
         tiktok: f.tiktok,
         facebook: f.facebook,
-        signal: g.adIds.length ? 'running_meta_ads' : 'store_checked',
-        signalDate: g.firstAdSeen,
+        // new_advertiser: every ad we saw started inside the window; launched_new_ads: older advertiser with fresh ads.
+        signal: !g.adIds.length ? 'store_checked' : g.firstAdSeen && g.firstAdSeen >= sinceIso ? 'new_advertiser' : 'launched_new_ads',
+        signalDate: g.lastAdSeen,
         opener: '',
         scrapedAt: now.toISOString(),
     };
-    lead.opener = templateOpener({ brand, adsCount: lead.adsCount, videoAdsCount: lead.videoAdsCount, firstAdSeen: lead.firstAdSeen, missingApps: missing, storeAgeDays });
+    lead.opener = templateOpener({ brand, signal: lead.signal, adsCount: lead.adsCount, newAds: g.recentAds, videoAdsCount: lead.videoAdsCount, firstAdSeen: lead.firstAdSeen, lastAdSeen: lead.lastAdSeen, missingApps: missing, storeAgeDays });
     await Actor.pushData(lead);
     seen[domain] = now.toISOString();
     pushed++;

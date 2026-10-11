@@ -6,6 +6,7 @@ export interface AdvertiserGroup {
     keyword: string;
     domain: string | null;
     adIds: string[];
+    recentAds: number; // ads that started inside the lookback window
     videoAds: number;
     firstAdSeen: string | null; // ISO date
     lastAdSeen: string | null;
@@ -103,10 +104,13 @@ export async function fetchAdvertisers(opts: {
             if (!ad.pageId) continue;
             let g = groups.get(ad.pageId);
             if (!g) {
-                g = { pageId: ad.pageId, pageName: ad.pageName, keyword, domain: null, adIds: [], videoAds: 0, firstAdSeen: null, lastAdSeen: null, sampleLinks: [] };
+                g = { pageId: ad.pageId, pageName: ad.pageName, keyword, domain: null, adIds: [], recentAds: 0, videoAds: 0, firstAdSeen: null, lastAdSeen: null, sampleLinks: [] };
                 groups.set(ad.pageId, g);
             }
-            if (ad.adId && !g.adIds.includes(ad.adId)) g.adIds.push(ad.adId);
+            if (ad.adId && g.adIds.includes(ad.adId)) continue;
+            if (ad.adId) g.adIds.push(ad.adId);
+            // The Ad Library's start_date filter isn't always applied, so measure recency ourselves.
+            if (ad.start && ad.start >= since) g.recentAds++;
             if (ad.isVideo) g.videoAds++;
             if (ad.start) {
                 if (!g.firstAdSeen || ad.start < g.firstAdSeen) g.firstAdSeen = ad.start;

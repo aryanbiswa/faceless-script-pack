@@ -69,6 +69,12 @@
       "description": "Skip stores this actor already returned in a previous run.",
       "default": false
     },
+    "onlyRecentActivity": {
+      "title": "Only advertisers with fresh ads",
+      "type": "boolean",
+      "description": "Keep only advertisers that launched at least one new ad inside the lookback window.",
+      "default": true
+    },
     "maxConcurrency": {
       "title": "Max concurrency",
       "type": "integer",
