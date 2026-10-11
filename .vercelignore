@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+.env
+**/.env.local
+**/.env*.local
+**/.next
+research
+packages/scrapers
+packages/db
+storage
+**/storage
+.git

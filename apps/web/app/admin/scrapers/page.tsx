@@ -81,7 +81,7 @@ export default async function ScrapersPage() {
 
   return (
     <>
-      <PageHead title="Scrapers" sub="Scrapers run on Apify every night at 03:00 UTC. Finished runs are imported automatically." />
+      <PageHead title="Scrapers" sub="Nightly scans run at 03:00 UTC once at least one client is active (paying). Run now works anytime. Finished runs are imported automatically." />
       {!configured && <div className="notice error" style={{ marginBottom: 16 }}>APIFY_TOKEN is not set, so runs cannot start.</div>}
 
       <div className="stack">
