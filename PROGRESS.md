@@ -14,11 +14,19 @@
     - Cron: nightly runs and Monday digest. Failure alert on 2 failed runs in a row.
   - **Enrichment** `packages/enrichment`: openers via Gemini, Claude, or a free template, with automatic fallback to the template.
 
+- **2026-10-12: Phase 1 connected and working end to end (locally).**
+  - Supabase project `side-hustle` (ref jnrpailqcsmsfkiapguf): schema applied, auth redirect set, admin user created.
+  - Actor deployed: `holographic_lighter~dtc-active-advertisers` (build 0.1.3).
+  - Real run (candles + skincare, 300 ads): 149 stores checked → 79 Shopify leads, 56% with email, 73% with Instagram. Cost ≈ $0.38 (~$0.005/lead).
+  - Admin "Run now" → Apify → auto-sync on the Scrapers page → leads show in the test client's portal.
+  - **Known gap:** all 79 are `running_ads`, none `new_advertiser`. The Ad Library source returns big long-running advertisers first and ignores `start_date[min]`. **Next task:** get newest-first results (sort param or a different source) so the "new advertiser" signal works.
+
 ## Next (needs Aryan, see SETUP.md)
-1. Supabase project → run the migration → keys into `apps/web/.env.local`.
-2. Apify account → token → `apify push` the actor → set actor ID in Admin → Scrapers.
-3. First real run (Ad Library mode) → check lead quality and cost per lead.
-4. Vercel deploy, then Resend and Lemon Squeezy (test mode).
+1. ~~Supabase~~ ✅ 2. ~~Apify + deploy actor~~ ✅ 3. ~~First real run~~ ✅
+4. **Payments decision:** Stripe India is invite-only and needs a registered business with GST. Recommended: Wise/PayPal invoices for the first clients, then Dodo Payments (MoR) or Paddle. Replace the Lemon Squeezy webhook once chosen.
+5. Vercel deploy (needs GitHub repo) → set NEXT_PUBLIC_SITE_URL + Supabase redirect URL for the live domain.
+6. Resend for the Monday digest (real clients need a verified domain, ~$10/yr; ask first).
+7. Terms / Privacy / Refund pages (payment providers require them).
 
 ## Blockers / to verify
 - Billing when our actor calls the paid Ad Library actor (`Actor.call`): first real run will show the cost per lead.
