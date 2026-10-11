@@ -1,0 +1,60 @@
+query,total_matches,sum_users_30d_top100,actors_ge_100_users_30d,actors_ge_20_users_30d,top_title,top_url,top_users_30d,top_rating,top_reviews,top_fail_rate,top_price,top_model
+shopify store,1448,743,2,6,"Shopify Store Leads Scraper - Emails, Phones & Ratings",https://apify.com/clearpath/shopify-store-leads,193,4.387349755304826,4,0.003,0,PAY_PER_EVENT
+new shopify stores,312,201,0,1,"Shopify Store Analyzer | Revenue, Traffic & Apps",https://apify.com/apivault_labs/shopify-store-analyzer,81,5,2,0.014,0,PAY_PER_EVENT
+store leads ecommerce,1017,437,2,3,"Shopify & Ecommerce Store Finder — Emails, Phones & Tech (69M)",https://apify.com/apivault_labs/website-leads-database,125,5,1,0.006,0,PAY_PER_EVENT
+shopify app store,301,274,0,3,"Shopify Store Analyzer | Revenue, Traffic & Apps",https://apify.com/apivault_labs/shopify-store-analyzer,81,5,2,0.014,0,PAY_PER_EVENT
+builtwith tech stack,199,390,1,4,"Crunchbase - 174K Company DB, Funding, Investors & News ($8/1k)",https://apify.com/memo23/crunchbase-scraper,146,5,2,0.006,8.0,PAY_PER_EVENT
+tiktok shop,1126,3082,9,25,Tiktok Shop Scraper,https://apify.com/pratikdani/tiktok-shop-scraper,532,4.57936686407344,8,0.0,0,PAY_PER_EVENT
+etsy shop,403,839,1,8,"Traffic Generator (Youtube, Web, Etsy, Behance and many more!)",https://apify.com/epctex/traffic-generator,381,4.251264602894786,25,0.465,0.9,PAY_PER_EVENT
+amazon seller,703,448,0,6,"Amazon Seller Contact Scraper — Emails, Phone, VAT & Ratings",https://apify.com/memo23/amazon-sellers-scraper,77,4.999999999999999,2,0.059,4.0,PAY_PER_EVENT
+facebook ad library,337,18102,9,12,Facebook Ads Library Scraper,https://apify.com/apify/facebook-ads-scraper,8005,3.990387720502936,59,0.005,0,PAY_PER_EVENT
+tiktok ads library,100,1145,2,16,TikTok Ads Scraper,https://apify.com/lexis-solutions/tiktok-ads-scraper,177,4.922003417330229,18,0.022,0.49,PAY_PER_EVENT
+google ads transparency,337,2418,3,13,Google Ads Transparency Center Scraper & API,https://apify.com/scrapesage/google-ads-transparency-scraper,915,5,1,0.004,2.0,PAY_PER_EVENT
+linkedin ad library,140,1209,3,10,LinkedIn Ads Scraper,https://apify.com/silva95gustavo/linkedin-ad-library-scraper,327,4.999210405328509,8,0.04,0,PAY_PER_EVENT
+sec form d,1123,99,0,0,"Startup Funding Tracker — SEC Form D, TechCrunch & YC",https://apify.com/nexgendata/startup-funding-tracker,17,0,0,0.015,80.0,PAY_PER_EVENT
+crunchbase,176,984,1,15,"Crunchbase - 174K Company DB, Funding, Investors & News ($8/1k)",https://apify.com/memo23/crunchbase-scraper,146,5,2,0.006,8.0,PAY_PER_EVENT
+funded startups,349,371,1,4,"Wellfound (AngelList) Startup Jobs Scraper Comp, Equity & Email",https://apify.com/memo23/wellfound-jobs-scraper,139,5.000000000000001,3,0.031,0.99,PAY_PER_EVENT
+y combinator,218,502,1,7,Y Combinator Jobs Scraper,https://apify.com/parsebird/yc-jobs-scraper,107,4.060888923153244,3,0.008,2.8,PAY_PER_EVENT
+product hunt,2646,430,1,5,Product Hunt Scraper,https://apify.com/maximedupre/product-hunt-scraper,129,4.645780237186674,4,0.217,1.65,PAY_PER_EVENT
+wellfound,130,961,4,4,Wellfound Startup Job Scraper — Equity Ranges & Job Alerts,https://apify.com/blackfalcondata/wellfound-scraper,374,5,2,0.024,3.0,PAY_PER_EVENT
+hiring signals,2547,114,0,0,Company Job Postings & Hiring Signals Scraper,https://apify.com/eiv/company-jobs-scraper,8,0,0,0.011,0.8,PAY_PER_EVENT
+greenhouse jobs,1185,287,1,2,Greenhouse Jobs API,https://apify.com/fantastic-jobs/greenhouse-jobs-api,136,3,1,0.0,0,PAY_PER_EVENT
+lever jobs,5651,312,1,3,"Greenhouse, Lever & Ashby Job Scraper API | $1.50/1K",https://apify.com/bovi/greenhouse-lever-ashby-job-scraper,109,0,0,0.003,0,PAY_PER_EVENT
+ashby jobs,1000,363,1,3,"Greenhouse, Lever & Ashby Job Scraper API | $1.50/1K",https://apify.com/bovi/greenhouse-lever-ashby-job-scraper,109,0,0,0.003,0,PAY_PER_EVENT
+linkedin jobs,1874,35698,14,37,Linkedin Jobs Scraper,https://apify.com/curious_coder/linkedin-jobs-scraper,16904,4.593527646755214,141,0.014,0,PAY_PER_EVENT
+indeed jobs,605,9906,7,12,💡 Indeed Jobs Scraper,https://apify.com/valig/indeed-jobs-scraper,4083,4.728657681083745,18,0.0,0,PAY_PER_EVENT
+google maps,2924,58466,17,48,Google Maps Scraper,https://apify.com/compass/crawler-google-places,40430,4.70140385472325,1813,0.03,0,PAY_PER_EVENT
+businesses without website,787,870,2,11,"Google Maps Scraper - Places, Leads & Contacts",https://apify.com/scrapesage/google-maps-scraper,183,0,0,0.18,0,PAY_PER_EVENT
+website audit,3610,190,0,2,Lighthouse Website Auditor,https://apify.com/constant_quadruped/lighthouse-auditor,55,0,0,0.014,,FREE
+google reviews,2897,9060,6,10,Google Maps Reviews Scraper,https://apify.com/compass/google-maps-reviews-scraper,7450,4.850498790538457,197,0.003,0,PAY_PER_EVENT
+yelp,2601,1369,4,12,Yelp Reviews Scraper,https://apify.com/web_wanderer/yelp-reviews-scraper,251,5,1,0.0,0.3,PAY_PER_EVENT
+new business filings,268,242,0,4,"Companies House Scraper — UK Companies, Directors & PSCs",https://apify.com/scrapesage/companies-house-scraper,53,0,0,0.0,4.0,PAY_PER_EVENT
+building permits,555,123,0,0,Building Permits Scraper - Contractor & Construction Leads,https://apify.com/pink_comic/building-permits-construction-leads,19,0,0,0.042,2.0,PAY_PER_EVENT
+fmcsa,66,95,0,0,"FMCSA Trucking Scraper - Motor Carriers, Authority & Leads",https://apify.com/scrapesage/fmcsa-trucking-scraper,14,0,0,0.0,5.0,PAY_PER_EVENT
+liquor license,33,24,0,0,KYB Company Verifier — Cross-Registry Business Verification API,https://apify.com/malonestar/kyb-company-verifier,3,0,0,0.0,0,PAY_PER_EVENT
+restaurant inspection,87,90,0,0,"Yelp Scraper - Business Leads, Phones & Websites",https://apify.com/delicious_zebu/yelp-advanced-business-scraper-pay-per-result,13,4.957910104955976,28,0.184,0,PAY_PER_EVENT
+npi registry,133,128,0,1,US Business Entity Search - Bulk Multi-State KYB Registry API,https://apify.com/pink_comic/us-business-entity-search,26,0,0,0.0,2.0,PAY_PER_EVENT
+clutch,137,481,1,6,"Clutch.co Scraper — Agencies, Reviews, Emails + AI Insights",https://apify.com/memo23/apify-clutch-cheerio,163,4.59584521053152,11,0.015,2.9,PAY_PER_EVENT
+g2,161,1000,4,8,G2 Reviews & Products Scraper,https://apify.com/automation-lab/g2-scraper,202,5,2,0.0,0,PAY_PER_EVENT
+capterra,154,651,2,6,Capterra Review Scraper - Real-Time with Star Filters (Fast),https://apify.com/zen-studio/capterra-reviews-scraper,150,5,1,0.006,0,PAY_PER_EVENT
+trustpilot,437,2429,4,14,Trustpilot Reviews Scraper,https://apify.com/automation-lab/trustpilot,751,5,1,0.013,0,PAY_PER_EVENT
+upwork,121,1854,4,14,Upwork Job Scraper,https://apify.com/neatrat/upwork-job-scraper,587,4.75274955147249,33,0.018,0,PAY_PER_EVENT
+trade show exhibitors,136,372,0,3,10times Events Scraper - Trade Shows & Conferences API,https://apify.com/zen-studio/10times-events-scraper,82,0,0,0.016,0,PAY_PER_EVENT
+conference speakers,113,707,2,6,"Media Transcriber · Any URL, RSS & Podcast to Text",https://apify.com/memo23/video-audio-transcriber,156,4.954910215788066,2,0.066,0.8,PAY_PER_EVENT
+eventbrite,151,390,0,4,Eventbrite Scraper — Event & Organizer Data,https://apify.com/aitorsm/eventbrite,82,5,3,0.089,0,PAY_PER_EVENT
+chamber of commerce,57,134,0,2,"Idealista Scraper 🔥 $0.4/1K  - ES, IT, PT & FR Real Estate API",https://apify.com/azzouzana/idealista-scraper,27,5,4,0.011,0,PAY_PER_EVENT
+bbb,99,289,0,2,"BBB Scraper — Ratings, Reviews, Complaints & Leads",https://apify.com/memo23/bbb-scraper,63,0,0,0.042,20.0,PAY_PER_EVENT
+skool,173,385,0,4,Skool Community Scraper,https://apify.com/crustapi/skool-community-scraper,75,5,1,0.022,0,PAY_PER_EVENT
+whop,10391,3121,3,12,1688 Wholesale Products Scraper - 50+ Fields from 1688.com,https://apify.com/zen-studio/1688-wholesale-scraper,1643,5,4,0.004,0,PAY_PER_EVENT
+substack,502,474,1,5,Substack Scraper,https://apify.com/automation-lab/substack-scraper,171,0,0,0.011,0,PAY_PER_EVENT
+beehiiv newsletter,29,37,0,0,InboxReads Newsletter Directory Scraper,https://apify.com/jungle_synthesizer/inboxreads-newsletter-directory-scraper,7,0,0,0.0,0,PAY_PER_EVENT
+podcast,1003,552,2,3,"Media Transcriber · Any URL, RSS & Podcast to Text",https://apify.com/memo23/video-audio-transcriber,156,4.954910215788066,2,0.066,0.8,PAY_PER_EVENT
+gumroad,66,71,0,0,"Gumroad Scraper — Products, Sellers, Reviews & Creator Emails",https://apify.com/memo23/gumroad-scraper,19,5,1,0.009,5.0,PAY_PER_EVENT
+sam.gov contracts,189,131,0,1,SAM.gov Scraper - Federal Contract Opportunities & Contacts,https://apify.com/scrapesage/sam-gov-scraper,25,0,0,0.069,0,PAY_PER_EVENT
+new domains,1637,284,0,2,Whois Domain Lookup,https://apify.com/agenscrape/whois-domain-lookup,64,0,0,0.0,2.5,PAY_PER_EVENT
+app store,2860,1371,3,12,App Store Reviews Scraper API | $0.10/1K Reviews,https://apify.com/thewolves/appstore-reviews-scraper,465,4.979383365719433,10,0.05,0.1,PAY_PER_EVENT
+chrome web store,212,135,0,0,Chrome Web Store Reviews Scraper,https://apify.com/automation-lab/chrome-web-store-reviews-scraper,19,0,0,0.007,0,PAY_PER_EVENT
+kickstarter,48,137,0,1,Kickstarter Scraper 🚀,https://apify.com/shahidirfan/kickstarter-scraper,43,5,6,0.011,0,PAY_PER_EVENT
+zillow,435,3325,6,18,Zillow Detail Scraper,https://apify.com/maxcopell/zillow-detail-scraper,1141,4.33556216837492,18,0.016,0,PAY_PER_EVENT
+realtor agents,246,445,0,5,Realtor.com [$1.5💰] [Download All Agents] [No 3K Limit],https://apify.com/memo23/realtor-search-cheerio,95,5.000000000000001,15,0.003,1.5,PAY_PER_EVENT
+email finder,2039,6034,13,45,🍏 Leads Finder - Email 📧 + Mobile Number 📞​,https://apify.com/microworlds/leads-finder,994,3.677603265805017,113,0.017,0,PAY_PER_EVENT
