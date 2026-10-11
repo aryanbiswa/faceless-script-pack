@@ -7,13 +7,20 @@ export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localh
 
 const ACTIVE = ['trial', 'active'];
 
-/** Start one scraper on Apify. Keywords = union of every active client's niche keywords. */
+// The Ad Library returns mostly the same advertisers for the same search, so each run searches a different
+// variation of every niche keyword. Every variation contains the base keyword, so client matching still works.
+const VARIANTS = ['{k}', '{k} sale', 'new {k}', '{k} gift', 'handmade {k}', 'best {k}', '{k} shop', 'organic {k}', '{k} brand', 'luxury {k}'];
+export const keywordVariant = (keyword: string, runIndex: number) => VARIANTS[runIndex % VARIANTS.length].replace('{k}', keyword);
+
+/** Start one scraper on Apify. Keywords = every active client's niche keywords, rotated through search variations. */
 export async function startScraper(db: SupabaseClient, scraper: any) {
   const { data: clients } = await db.from('clients').select('niche_config').in('status', ACTIVE);
   const clientKeywords = new Set<string>();
   for (const c of clients ?? []) for (const k of (c.niche_config?.keywords ?? []) as string[]) if (k?.trim()) clientKeywords.add(k.trim().toLowerCase());
   const defaults = scraper.input_defaults ?? {};
-  const keywords = clientKeywords.size ? [...clientKeywords] : (defaults.keywords ?? ['skincare']);
+  const base: string[] = clientKeywords.size ? [...clientKeywords] : (defaults.keywords ?? ['skincare']);
+  const { count: previousRuns } = await db.from('scrape_runs').select('id', { count: 'exact', head: true }).eq('scraper_id', scraper.id);
+  const keywords = base.map((k) => keywordVariant(k, previousRuns ?? 0));
   const input = { ...defaults, keywords };
 
   const webhookUrl = `${siteUrl()}/api/webhooks/apify?secret=${encodeURIComponent(process.env.APIFY_WEBHOOK_SECRET ?? '')}`;
