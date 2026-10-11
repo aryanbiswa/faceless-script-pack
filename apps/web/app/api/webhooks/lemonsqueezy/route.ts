@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase';
 import { logJob } from '@/lib/log';
 
-// Lemon Squeezy subscription lifecycle → client status/plan; payments → revenue_events.
+// Lemon Squeezy subscription lifecycle updates client status/plan; payments become revenue_events.
+// Placeholder until the payment provider is chosen (see PROGRESS.md).
 const STATUS_MAP: Record<string, string> = {
   active: 'active',
   on_trial: 'trial',
