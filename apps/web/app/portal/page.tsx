@@ -3,6 +3,12 @@ import { requireClient } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
+const SIGNAL_LABEL: Record<string, string> = {
+  new_advertiser: 'new advertiser',
+  launched_new_ads: 'new ads this fortnight',
+  running_ads: 'running ads',
+};
+
 export default async function PortalLeads({ searchParams }: { searchParams: Promise<{ q?: string; new?: string; page?: string }> }) {
   const { supabase, client, viewer } = await requireClient();
   const { q, new: onlyNew, page } = await searchParams;
@@ -54,7 +60,8 @@ export default async function PortalLeads({ searchParams }: { searchParams: Prom
               return (
                 <tr key={l.id}>
                   <td>
-                    <b>{l.company}</b> {isNew && <span className="badge new">new</span>}
+                    <b>{l.company}</b> {isNew && <span className="badge new">new</span>}{' '}
+                    {SIGNAL_LABEL[l.signal] && <span className={`badge ${l.signal === 'running_ads' ? '' : 'active'}`}>{SIGNAL_LABEL[l.signal]}</span>}
                     <br /><a href={l.website} target="_blank" rel="noreferrer">{(l.website ?? '').replace(/^https?:\/\//, '')}</a>
                     {r.adLibraryUrl && <><br /><a href={r.adLibraryUrl} target="_blank" rel="noreferrer">See live ads ↗</a></>}
                   </td>

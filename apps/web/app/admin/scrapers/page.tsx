@@ -1,6 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
 import { logJob } from '@/lib/log';
+import { getRun } from '@/lib/apify';
 import { ingestRun, startScraper } from '@/lib/runs';
 
 export const dynamic = 'force-dynamic';
@@ -52,8 +53,22 @@ async function reingest(formData: FormData) {
   revalidatePath('/admin/scrapers');
 }
 
+/** Import any run Apify has finished but we haven't (local dev has no webhook; also covers missed webhooks). */
+async function syncPendingRuns(db: any) {
+  const { data: pending } = await db.from('scrape_runs').select('apify_run_id').in('status', ['READY', 'RUNNING']).limit(5);
+  for (const r of pending ?? []) {
+    try {
+      const run = await getRun(r.apify_run_id);
+      if (!['READY', 'RUNNING'].includes(run.status)) await ingestRun(db, r.apify_run_id);
+    } catch (err) {
+      await logJob(db, 'ingest', `Sync failed for ${r.apify_run_id}: ${(err as Error).message}`, 'error');
+    }
+  }
+}
+
 export default async function ScrapersPage() {
   const { db } = await requireAdmin();
+  if (process.env.APIFY_TOKEN) await syncPendingRuns(db);
   const { data: scrapers } = await db.from('scrapers').select('*').order('created_at');
   const { data: runs } = await db.from('scrape_runs').select('*').order('started_at', { ascending: false }).limit(30);
   const configured = !!process.env.APIFY_TOKEN;

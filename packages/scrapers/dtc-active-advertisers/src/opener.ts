@@ -27,6 +27,10 @@ export function templateOpener(lead: {
     if (lead.signal === 'new_advertiser') {
         return `Saw ${lead.brand} started running Meta ads on ${day(lead.firstAdSeen)}, ${lead.adsCount} live so far${video}${young}. ${hook}`;
     }
+    if (lead.signal === 'running_ads') {
+        const n = lead.adsCount > 1 ? `${lead.adsCount} Meta ads` : 'Meta ads';
+        return `Saw ${lead.brand} is running ${n} right now${video}. ${hook}`;
+    }
     const fresh = lead.newAds > 1 ? `${lead.newAds} new Meta ads` : 'a new Meta ad';
     return `Saw ${lead.brand} launched ${fresh} recently (latest on ${day(lead.lastAdSeen)})${video}. ${hook}`;
 }

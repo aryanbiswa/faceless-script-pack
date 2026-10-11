@@ -18,10 +18,10 @@ export default function Home() {
       </nav>
       <main className="wrap">
         <section className="hero">
-          <h1>Shopify brands that started running ads <em>this week</em>.</h1>
+          <h1>Shopify brands paying for Meta ads <em>right now</em>.</h1>
           <p>
-            Every Monday you get a fresh list of DTC brands that just launched Meta ads, with live-ad proof, the apps they’re missing,
-            contact emails and a ready-to-send opener. Built for agencies, UGC creators and Shopify app makers.
+            Every Monday you get a fresh list of DTC brands currently running Facebook &amp; Instagram ads (new advertisers flagged first),
+            with live-ad proof, the apps they’re missing, contact emails and a ready-to-send opener. Built for agencies, UGC creators and Shopify app makers.
           </p>
           <div className="row">
             <a className="btn" href="#sample">Get 10 free sample leads</a>
@@ -47,7 +47,7 @@ export default function Home() {
         </section>
 
         <section className="card">
-          <h2>Why “started ads this week” beats a store database</h2>
+          <h2>Why “running ads right now” beats a store database</h2>
           <div className="grid">
             <div><b>Budget, right now.</b><p className="muted">A brand paying for traffic today has money and urgency today.</p></div>
             <div><b>Proof attached.</b><p className="muted">Every lead links to its live ads. No guessing.</p></div>

@@ -51,7 +51,7 @@ if (mode === 'domains') {
 // Fresh signal = launched at least one new ad inside the lookback window.
 const lookbackDays = input.lookbackDays ?? 14;
 const sinceIso = new Date(Date.now() - lookbackDays * 86_400_000).toISOString().slice(0, 10);
-const withDomain = groups.filter((g) => g.domain && (mode === 'domains' || !(input.onlyRecentActivity ?? true) || g.recentAds > 0));
+const withDomain = groups.filter((g) => g.domain && (mode === 'domains' || !(input.onlyRecentActivity ?? false) || g.recentAds > 0));
 log.info(`${groups.length} advertisers found, ${withDomain.length} with a website and new ads since ${sinceIso}.`);
 
 // 2) Dedupe across runs (named store persists between runs).
@@ -163,7 +163,10 @@ for (const [domain, g] of byDomain) {
         tiktok: f.tiktok,
         facebook: f.facebook,
         // new_advertiser: every ad we saw started inside the window; launched_new_ads: older advertiser with fresh ads.
-        signal: !g.adIds.length ? 'store_checked' : g.firstAdSeen && g.firstAdSeen >= sinceIso ? 'new_advertiser' : 'launched_new_ads',
+        signal: !g.adIds.length ? 'store_checked'
+            : g.firstAdSeen && g.firstAdSeen >= sinceIso ? 'new_advertiser'
+            : g.recentAds > 0 ? 'launched_new_ads'
+            : 'running_ads',
         signalDate: g.lastAdSeen,
         opener: '',
         scrapedAt: now.toISOString(),

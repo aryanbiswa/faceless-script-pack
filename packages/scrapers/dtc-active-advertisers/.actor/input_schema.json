@@ -72,8 +72,8 @@
     "onlyRecentActivity": {
       "title": "Only advertisers with fresh ads",
       "type": "boolean",
-      "description": "Keep only advertisers that launched at least one new ad inside the lookback window.",
-      "default": true
+      "description": "Keep only advertisers that launched at least one new ad inside the lookback window. Off = every advertiser currently running ads (each row is labeled new_advertiser / launched_new_ads / running_ads).",
+      "default": false
     },
     "maxConcurrency": {
       "title": "Max concurrency",

@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'AdSignal Leads — Shopify brands running ads this week',
-  description: 'Fresh, verified leads of Shopify brands that just started running Meta ads. Delivered every Monday.',
+  title: 'AdSignal Leads — Shopify brands running Meta ads right now',
+  description: 'Fresh, verified leads of Shopify brands currently paying for Meta ads. Delivered every Monday.',
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
