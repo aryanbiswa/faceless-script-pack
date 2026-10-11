@@ -20,7 +20,7 @@ export type Provider = 'gemini' | 'anthropic' | 'template';
 
 const SYSTEM = `You write the first 1-2 sentences of a cold email to a DTC (Shopify) brand founder.
 Rules: reference the concrete signal (they recently started/scaled Meta ads; numbers if given) and one specific gap or observation.
-Plain, friendly, specific. No greetings, no sign-off, no emojis, no hype words ("revolutionize", "skyrocket"), max 45 words.
+Plain, friendly, specific. No greetings, no sign-off, no emojis, no em dashes or en dashes, no hype words ("revolutionize", "skyrocket"), max 45 words.
 Never invent facts that are not in the data. Output only the opener text.`;
 
 function describe(lead: OpenerInput): string {
@@ -62,7 +62,7 @@ async function geminiOpener(lead: OpenerInput, apiKey: string, model: string): P
     const data: any = await res.json();
     const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? '').join('').trim();
     if (!text) throw new Error('Gemini returned no text');
-    return text;
+    return text.replace(/\s*[—–]\s*/g, ', ');
 }
 
 async function anthropicOpener(lead: OpenerInput, apiKey: string, model: string): Promise<string> {
@@ -80,7 +80,7 @@ async function anthropicOpener(lead: OpenerInput, apiKey: string, model: string)
     if (msg.stop_reason === 'refusal') throw new Error('Claude declined this request');
     const text = (msg.content as any[]).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
     if (!text) throw new Error('Claude returned no text');
-    return text;
+    return text.replace(/\s*[—–]\s*/g, ', ');
 }
 
 /**

@@ -32,6 +32,19 @@ export async function getRun(runId: string) {
   return (await res.json()).data as { id: string; status: string; defaultDatasetId: string; finishedAt: string | null; usageTotalUsd?: number };
 }
 
+/** Total Apify spend for the current billing month (includes paid Store actors our actor calls). Null if unavailable. */
+export async function getMonthlyUsageUsd(): Promise<number | null> {
+  try {
+    const res = await fetch(`${API}/users/me/usage/monthly`, { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' });
+    if (!res.ok) return null;
+    const d = (await res.json()).data ?? {};
+    const v = d.totalUsageCreditsUsdAfterVolumeDiscount ?? d.totalUsageCreditsUsdBeforeVolumeDiscount ?? d.totalUsageCreditsUsd;
+    return typeof v === 'number' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getDatasetItems(datasetId: string, limit = 5000): Promise<any[]> {
   const res = await fetch(`${API}/datasets/${datasetId}/items?clean=true&format=json&limit=${limit}`, {
     headers: { Authorization: `Bearer ${token()}` },

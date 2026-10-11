@@ -1,41 +1,71 @@
+import { PageHead } from '@/components/shell';
+import { IconCheck } from '@/components/icons';
+import { contactEmail } from '@/components/site';
 import { requireClient } from '@/lib/auth';
+import { formatDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
-function checkoutUrl(base: string | undefined, email: string, clientId: string) {
-  if (!base) return null;
-  const u = new URL(base);
-  u.searchParams.set('checkout[email]', email);
-  u.searchParams.set('checkout[custom][client_id]', clientId);
-  return u.toString();
-}
+const STATUS_TEXT: Record<string, { cls: string; text: string }> = {
+  trial: { cls: 'accent', text: 'Trial' },
+  active: { cls: 'ok', text: 'Active' },
+  paused: { cls: 'info', text: 'Paused' },
+  cancelled: { cls: 'idle', text: 'Cancelled' },
+};
+
+const PLANS = [
+  { id: 'starter', name: 'Starter', price: 49, items: ['1 niche', 'Up to 250 leads per month', 'Monday email with CSV'] },
+  { id: 'pro', name: 'Pro', price: 129, items: ['Up to 3 niches', 'Up to 1,000 leads per month', 'Personalized first line on every lead'] },
+];
 
 export default async function AccountPage() {
   const { client, viewer } = await requireClient();
-  if (!client) return <div className="card"><p>No subscription linked to {viewer.email} yet.</p></div>;
-
-  const starter = checkoutUrl(process.env.LEMON_CHECKOUT_STARTER_URL, client.email, client.id);
-  const pro = checkoutUrl(process.env.LEMON_CHECKOUT_PRO_URL, client.email, client.id);
+  if (!client) {
+    return (
+      <>
+        <PageHead title="Plan and billing" />
+        <div className="card card-body">No subscription is linked to {viewer.email} yet.</div>
+      </>
+    );
+  }
+  const email = contactEmail();
+  const status = STATUS_TEXT[client.status] ?? { cls: 'idle', text: client.status };
+  const mail = (subject: string) => (email ? `mailto:${email}?subject=${encodeURIComponent(subject)}` : undefined);
 
   return (
     <>
-      <h1>Account & billing</h1>
-      <div className="card">
-        <p><b>{client.company || client.name || client.email}</b></p>
-        <p>Plan: <span className="badge">{client.plan}</span> · Status: <span className={`badge ${client.status}`}>{client.status}</span></p>
-        <p className="muted">Niches: {(client.niche_config?.keywords ?? []).join(', ') || 'all'} · Digest: Mondays, {client.timezone}</p>
-        <p className="muted">To change niches, just reply to any Monday email.</p>
-      </div>
-      <div className="grid">
+      <PageHead title="Plan and billing" />
+      <div className="stack">
         <div className="card">
-          <h3>Starter — $49/mo</h3>
-          <p className="muted">1 niche · ~250 brands/month</p>
-          {starter ? <a className="btn" href={starter}>{client.plan === 'starter' && client.status === 'active' ? 'Manage' : 'Subscribe'}</a> : <p className="muted">Checkout not set up yet.</p>}
+          <div className="card-head"><h2>Your subscription</h2></div>
+          <div className="card-body">
+            <div className="form-grid">
+              <div><div className="small muted">Company</div><div className="cell-title">{client.company || client.name || client.email}</div></div>
+              <div><div className="small muted">Plan</div><div className="cell-title">{client.plan === 'pro' ? 'Pro, $129 per month' : 'Starter, $49 per month'}</div></div>
+              <div><div className="small muted">Status</div><span className={`status ${status.cls}`}>{status.text}</span></div>
+              <div><div className="small muted">Member since</div><div className="cell-title">{formatDay(client.created_at)}</div></div>
+              <div><div className="small muted">Niches</div><div className="cell-title">{(client.niche_config?.keywords ?? []).join(', ') || 'All niches'}</div></div>
+              <div><div className="small muted">Monday email goes to</div><div className="cell-title">{client.email}</div></div>
+            </div>
+          </div>
+          <div className="card-foot">To change your niches, plan or billing details, {email ? <a href={mail('Account change')}>email us</a> : 'reply to any Monday email'} and we&apos;ll update it the same day.</div>
         </div>
-        <div className="card">
-          <h3>Pro — $129/mo</h3>
-          <p className="muted">3 niches · ~1,000 brands/month · AI openers</p>
-          {pro ? <a className="btn" href={pro}>{client.plan === 'pro' && client.status === 'active' ? 'Manage' : 'Upgrade'}</a> : <p className="muted">Checkout not set up yet.</p>}
+
+        <div className="plans" style={{ marginTop: 0 }}>
+          {PLANS.map((p) => {
+            const current = client.plan === p.id;
+            return (
+              <div key={p.id} className="card plan">
+                <div className="row">
+                  <h3>{p.name}</h3>
+                  {current && <span className="tag">Current plan</span>}
+                </div>
+                <div className="price">${p.price} <small>/ month</small></div>
+                <ul>{p.items.map((i) => <li key={i}><IconCheck />{i}</li>)}</ul>
+                {!current && email && <a className="btn secondary" href={mail(`Switch to ${p.name}`)}>Switch to {p.name}</a>}
+              </div>
+            );
+          })}
         </div>
       </div>
     </>

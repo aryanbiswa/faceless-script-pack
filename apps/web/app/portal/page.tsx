@@ -1,13 +1,12 @@
 import Link from 'next/link';
+import { PageHead } from '@/components/shell';
+import { IconDownload, IconExternal, IconSearch } from '@/components/icons';
 import { requireClient } from '@/lib/auth';
+import { SIGNAL_CLASS, SIGNAL_LABEL, formatDay } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
-const SIGNAL_LABEL: Record<string, string> = {
-  new_advertiser: 'new advertiser',
-  launched_new_ads: 'new ads this fortnight',
-  running_ads: 'running ads',
-};
+const clean = (s: string) => s.replace(/[%,()]/g, '');
 
 export default async function PortalLeads({ searchParams }: { searchParams: Promise<{ q?: string; new?: string; page?: string }> }) {
   const { supabase, client, viewer } = await requireClient();
@@ -15,78 +14,107 @@ export default async function PortalLeads({ searchParams }: { searchParams: Prom
 
   if (!client) {
     return (
-      <div className="card">
-        <h1>Welcome!</h1>
-        <p>Your account ({viewer.email}) isn’t linked to a lead subscription yet. If you just signed up for a sample, reply to our email and we’ll set you up.</p>
-      </div>
+      <>
+        <PageHead title="Welcome" />
+        <div className="card card-body">
+          <p>Your login ({viewer.email}) isn&apos;t linked to a lead subscription yet.</p>
+          <p className="text-2" style={{ margin: 0 }}>If you just asked for a sample, reply to that email and we&apos;ll set up your account.</p>
+        </div>
+      </>
     );
   }
 
-  const pageNum = Math.max(1, Number(page ?? 1));
+  const pageNum = Math.max(1, Number(page ?? 1) || 1);
   const perPage = 50;
   const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
 
   let query = supabase.from('leads').select('*', { count: 'exact' }).eq('client_id', client.id).order('created_at', { ascending: false });
-  if (q) query = query.or(`company.ilike.%${q.replace(/[%,()]/g, '')}%,website.ilike.%${q.replace(/[%,()]/g, '')}%,email.ilike.%${q.replace(/[%,()]/g, '')}%`);
+  if (q) query = query.or(`company.ilike.%${clean(q)}%,website.ilike.%${clean(q)}%,email.ilike.%${clean(q)}%`);
   if (onlyNew) query = query.gte('created_at', weekAgo);
   const { data: leads, count } = await query.range((pageNum - 1) * perPage, pageNum * perPage - 1);
-  const { count: newCount } = await supabase.from('leads').select('id', { count: 'exact', head: true }).eq('client_id', client.id).gte('created_at', weekAgo);
 
-  const exportHref = `/api/leads/export?${new URLSearchParams({ ...(q ? { q } : {}), ...(onlyNew ? { new: '1' } : {}) })}`;
+  const [{ count: total }, { count: newCount }, { count: withEmail }] = await Promise.all([
+    supabase.from('leads').select('id', { count: 'exact', head: true }).eq('client_id', client.id),
+    supabase.from('leads').select('id', { count: 'exact', head: true }).eq('client_id', client.id).gte('created_at', weekAgo),
+    supabase.from('leads').select('id', { count: 'exact', head: true }).eq('client_id', client.id).not('email', 'is', null),
+  ]);
+
+  const params = (extra: Record<string, string>) => new URLSearchParams({ ...(q ? { q } : {}), ...(onlyNew ? { new: '1' } : {}), ...extra }).toString();
   const pages = Math.max(1, Math.ceil((count ?? 0) / perPage));
+  const niches = (client.niche_config?.keywords ?? []) as string[];
 
   return (
     <>
-      <div className="row">
-        <h1 style={{ margin: 0 }}>Your leads</h1>
-        <span className="badge new">{newCount ?? 0} new this week</span>
-        <span className="spacer" />
-        <a className="btn" href={exportHref}>Export CSV</a>
+      <PageHead title="Your leads" sub={`Niches: ${niches.join(', ') || 'all'}. New leads arrive every night and are emailed on Mondays.`}>
+        <a className="btn" href={`/api/leads/export?${params({})}`}><IconDownload />Export CSV</a>
+      </PageHead>
+
+      <div className="kpis" style={{ marginBottom: 16 }}>
+        <div className="card kpi"><div className="label">Total leads</div><div className="value">{total ?? 0}</div></div>
+        <div className="card kpi"><div className="label">New this week</div><div className="value">{newCount ?? 0}</div></div>
+        <div className="card kpi"><div className="label">With an email</div><div className="value">{withEmail ?? 0}</div></div>
+        <div className="card kpi"><div className="label">Plan</div><div className="value" style={{ fontSize: 20 }}>{client.plan === 'pro' ? 'Pro' : 'Starter'}</div></div>
       </div>
-      <p className="muted">Niches: {(client.niche_config?.keywords ?? []).join(', ') || 'all'} · Plan: {client.plan} · Status: {client.status}</p>
-      <form className="row card" method="get">
-        <input name="q" defaultValue={q ?? ''} placeholder="Search brand, website or email" style={{ minWidth: 240 }} />
-        <label style={{ margin: 0 }}><input type="checkbox" name="new" value="1" defaultChecked={!!onlyNew} /> New this week only</label>
-        <button>Filter</button>
-        {(q || onlyNew) && <Link href="/portal">Clear</Link>}
-      </form>
-      <div className="card table-wrap">
-        <table>
-          <thead><tr><th>Brand</th><th>Meta ads</th><th>Missing</th><th>Contact</th><th>Opener</th><th>Added</th></tr></thead>
-          <tbody>
-            {(leads ?? []).map((l: any) => {
-              const r = l.raw ?? {};
-              const isNew = l.created_at >= weekAgo;
-              return (
-                <tr key={l.id}>
-                  <td>
-                    <b>{l.company}</b> {isNew && <span className="badge new">new</span>}{' '}
-                    {SIGNAL_LABEL[l.signal] && <span className={`badge ${l.signal === 'running_ads' ? '' : 'active'}`}>{SIGNAL_LABEL[l.signal]}</span>}
-                    <br /><a href={l.website} target="_blank" rel="noreferrer">{(l.website ?? '').replace(/^https?:\/\//, '')}</a>
-                    {r.adLibraryUrl && <><br /><a href={r.adLibraryUrl} target="_blank" rel="noreferrer">See live ads ↗</a></>}
-                  </td>
-                  <td>{r.adsCount ?? '—'}{r.firstAdSeen ? <><br /><span className="muted">since {r.firstAdSeen}</span></> : null}</td>
-                  <td>{(r.missingApps ?? []).join(', ') || '—'}</td>
-                  <td>
-                    {l.email ?? '—'}
-                    {r.instagram && <><br /><a href={r.instagram} target="_blank" rel="noreferrer">Instagram</a></>}
-                  </td>
-                  <td className="opener">{l.personalized_opener}</td>
-                  <td className="muted">{new Date(l.created_at).toLocaleDateString()}</td>
-                </tr>
-              );
-            })}
-            {!leads?.length && <tr><td colSpan={6} className="muted">No leads yet. Your first batch arrives after the next nightly scan.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-      {pages > 1 && (
-        <div className="row">
-          {pageNum > 1 && <Link className="btn ghost" href={`?${new URLSearchParams({ ...(q ? { q } : {}), ...(onlyNew ? { new: '1' } : {}), page: String(pageNum - 1) })}`}>← Prev</Link>}
-          <span className="muted">Page {pageNum} of {pages}</span>
-          {pageNum < pages && <Link className="btn ghost" href={`?${new URLSearchParams({ ...(q ? { q } : {}), ...(onlyNew ? { new: '1' } : {}), page: String(pageNum + 1) })}`}>Next →</Link>}
+
+      <div className="card">
+        <form className="card-head" method="get">
+          <div className="search">
+            <IconSearch />
+            <input name="q" defaultValue={q ?? ''} placeholder="Search brand, website or email" aria-label="Search leads" />
+          </div>
+          <label className="check"><input type="checkbox" name="new" value="1" defaultChecked={!!onlyNew} />New this week only</label>
+          <button type="submit" className="secondary">Apply</button>
+          {(q || onlyNew) && <Link href="/portal" className="small">Clear filters</Link>}
+          <span className="spacer" />
+          <span className="small muted">{count ?? 0} result{count === 1 ? '' : 's'}</span>
+        </form>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Brand</th><th>Signal</th><th className="num">Ads</th><th>Missing from store</th><th>Contact</th><th>First line</th><th>Added</th></tr>
+            </thead>
+            <tbody>
+              {(leads ?? []).map((l: any) => {
+                const r = l.raw ?? {};
+                const isNew = l.created_at >= weekAgo;
+                return (
+                  <tr key={l.id}>
+                    <td style={{ minWidth: 190 }}>
+                      <div className="cell-title">{l.company} {isNew && <span className="tag">New</span>}</div>
+                      <a className="small" href={l.website} target="_blank" rel="noreferrer">{(l.website ?? '').replace(/^https?:\/\//, '')}</a>
+                      {r.adLibraryUrl && (
+                        <div><a className="small ext" href={r.adLibraryUrl} target="_blank" rel="noreferrer">View live ads<IconExternal /></a></div>
+                      )}
+                    </td>
+                    <td>
+                      <span className={`status ${SIGNAL_CLASS[l.signal] ?? 'idle'}`}>{SIGNAL_LABEL[l.signal] ?? l.signal ?? ''}</span>
+                      {r.lastAdSeen && <div className="cell-sub">Latest ad {formatDay(r.lastAdSeen)}</div>}
+                    </td>
+                    <td className="num">{r.adsCount ?? 0}</td>
+                    <td className="text-2" style={{ minWidth: 160 }}>{(r.missingApps ?? []).join(', ') || 'Nothing obvious'}</td>
+                    <td style={{ minWidth: 170 }}>
+                      {l.email ? <a href={`mailto:${l.email}`}>{l.email}</a> : <span className="muted">No public email</span>}
+                      {r.instagram && <div><a className="small" href={r.instagram} target="_blank" rel="noreferrer">Instagram</a></div>}
+                    </td>
+                    <td className="opener">{l.personalized_opener}</td>
+                    <td className="nowrap text-2">{formatDay(l.created_at)}</td>
+                  </tr>
+                );
+              })}
+              {!leads?.length && (
+                <tr><td colSpan={7} className="empty">{q || onlyNew ? 'No leads match these filters.' : 'No leads yet. Your first batch arrives after the next nightly scan.'}</td></tr>
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
+        {pages > 1 && (
+          <div className="card-foot row">
+            {pageNum > 1 && <Link className="btn secondary sm" href={`?${params({ page: String(pageNum - 1) })}`}>Previous</Link>}
+            <span>Page {pageNum} of {pages}</span>
+            {pageNum < pages && <Link className="btn secondary sm" href={`?${params({ page: String(pageNum + 1) })}`}>Next</Link>}
+          </div>
+        )}
+      </div>
     </>
   );
 }

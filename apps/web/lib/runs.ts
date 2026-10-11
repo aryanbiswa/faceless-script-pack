@@ -124,6 +124,6 @@ async function alertIfRepeatedFailure(db: SupabaseClient, scraperId?: string | n
   const { data } = await db.from('scrape_runs').select('status').eq('scraper_id', scraperId).order('started_at', { ascending: false }).limit(2);
   if (data?.length === 2 && data.every((r) => r.status !== 'SUCCEEDED' && r.status !== 'RUNNING' && r.status !== 'READY')) {
     const { sendEmail } = await import('./email');
-    if (process.env.ADMIN_EMAIL) await sendEmail(process.env.ADMIN_EMAIL, 'Scraper failed twice in a row', `<p>Scraper ${scraperId} failed on its last 2 runs. Check the admin dashboard → Logs.</p>`);
+    if (process.env.ADMIN_EMAIL) await sendEmail(process.env.ADMIN_EMAIL, 'Scraper failed twice in a row', `<p>Scraper ${scraperId} failed on its last 2 runs. Open the admin dashboard and check Logs.</p>`);
   }
 }

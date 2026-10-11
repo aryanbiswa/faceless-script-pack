@@ -23,6 +23,10 @@ export function adLibrarySearchUrl(keyword: string, country: string, sinceIso: s
         q: keyword,
         search_type: 'keyword_unordered',
         media_type: 'all',
+        // Newest-first sorting leans results toward recently launched ads. (The source ignores start_date filters,
+        // so recency is measured per ad in fetchAdvertisers instead.)
+        'sort_data[mode]': 'most_recent',
+        'sort_data[direction]': 'desc',
         'start_date[min]': sinceIso,
     });
     return `https://www.facebook.com/ads/library/?${params.toString()}`;

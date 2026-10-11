@@ -1,11 +1,13 @@
-/** Minimal Resend sender (REST). Returns false instead of throwing when email isn't configured. */
+import { formatDay } from './format';
+
+/** Minimal Resend sender (REST). Returns ok: false instead of throwing when email isn't configured. */
 export async function sendEmail(to: string, subject: string, html: string): Promise<{ ok: boolean; error?: string }> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { ok: false, error: 'RESEND_API_KEY not set' };
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM ?? 'Leads <onboarding@resend.dev>', to: [to], subject, html }),
+    body: JSON.stringify({ from: process.env.EMAIL_FROM ?? 'AdSignal <onboarding@resend.dev>', to: [to], subject, html }),
   });
   if (!res.ok) return { ok: false, error: `Resend ${res.status}: ${(await res.text()).slice(0, 200)}` };
   return { ok: true };
@@ -14,17 +16,23 @@ export async function sendEmail(to: string, subject: string, html: string): Prom
 export const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+const cell = 'padding:10px 8px;border-bottom:1px solid #e6e3de;vertical-align:top';
+
 export function leadsTableHtml(leads: any[]): string {
   const rows = leads
-    .map(
-      (l) => `<tr>
-  <td style="padding:8px;border-bottom:1px solid #eee"><b>${esc(l.company)}</b><br><a href="${esc(l.website)}">${esc(l.website)}</a></td>
-  <td style="padding:8px;border-bottom:1px solid #eee">${esc(l.raw?.adsCount ?? '')} ads<br><small>since ${esc(l.signal_date ?? '')}</small></td>
-  <td style="padding:8px;border-bottom:1px solid #eee">${esc(l.email ?? '')}</td>
-  <td style="padding:8px;border-bottom:1px solid #eee;font-size:13px;color:#444">${esc(l.personalized_opener ?? '')}</td>
-</tr>`,
-    )
+    .map((l) => {
+      const latest = l.raw?.lastAdSeen ? `<br><span style="color:#858079;font-size:12px">latest ad ${esc(formatDay(l.raw.lastAdSeen))}</span>` : '';
+      return `<tr>
+  <td style="${cell}"><b>${esc(l.company)}</b><br><a href="${esc(l.website)}" style="color:#c04e0b">${esc(String(l.website ?? '').replace(/^https?:\/\//, ''))}</a></td>
+  <td style="${cell}">${esc(l.raw?.adsCount ?? 0)} ads${latest}</td>
+  <td style="${cell}">${esc(l.email ?? 'No public email')}</td>
+  <td style="${cell};font-size:13px;color:#57534e">${esc(l.personalized_opener ?? '')}</td>
+</tr>`;
+    })
     .join('');
-  return `<table style="border-collapse:collapse;width:100%;font-family:Arial,sans-serif;font-size:14px">
-<tr style="text-align:left;background:#f6f6f6"><th style="padding:8px">Brand</th><th style="padding:8px">Ads</th><th style="padding:8px">Email</th><th style="padding:8px">Opener</th></tr>${rows}</table>`;
+  return `<table style="border-collapse:collapse;width:100%;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1b1a18">
+<tr style="text-align:left;background:#faf9f7;color:#858079;font-size:12px"><th style="padding:8px">Brand</th><th style="padding:8px">Ads</th><th style="padding:8px">Email</th><th style="padding:8px">First line</th></tr>${rows}</table>`;
 }
+
+export const emailButton = (href: string, label: string) =>
+  `<a href="${esc(href)}" style="background:#c04e0b;color:#ffffff;padding:10px 16px;border-radius:8px;text-decoration:none;display:inline-block;font-weight:600">${esc(label)}</a>`;

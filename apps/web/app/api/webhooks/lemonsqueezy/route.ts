@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     if (plan) update.plan = plan;
     if (status && !(name === 'subscription_cancelled')) update.status = status; // cancelled = still paid until period end
     await db.from('clients').update(update).eq('id', clientId);
-    await logJob(db, 'billing', `${name}: client ${email || clientId} → ${update.status ?? 'unchanged'} / ${plan ?? 'plan unchanged'}`);
+    await logJob(db, 'billing', `${name}: client ${email || clientId}, status ${update.status ?? 'unchanged'}, plan ${plan ?? 'unchanged'}`);
   }
 
   if (name === 'subscription_payment_success' || name === 'order_created') {

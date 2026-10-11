@@ -1,12 +1,20 @@
 'use client';
 
 import { createBrowserClient } from '@supabase/ssr';
-import { useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('error') === 'link') {
+      setStatus('error');
+      setError('That login link has expired or was already used. Request a new one below.');
+    }
+  }, []);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -14,7 +22,7 @@ export default function LoginPage() {
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !key) {
       setStatus('error');
-      setError('Supabase is not configured yet (see .env.example).');
+      setError('Login is not configured yet.');
       return;
     }
     setStatus('sending');
@@ -31,19 +39,28 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="wrap" style={{ maxWidth: 420 }}>
-      <div className="card" style={{ marginTop: 64 }}>
-        <h1>Log in</h1>
+    <main className="auth-wrap">
+      <div className="card auth-card">
+        <Link href="/" className="brand" style={{ padding: '0 0 18px' }}>
+          <img src="/icon.svg" alt="" width={26} height={26} />
+          AdSignal
+        </Link>
+        <h1 style={{ marginBottom: 6 }}>Log in</h1>
         {status === 'sent' ? (
-          <p>Check your inbox. We sent a login link to <b>{email}</b>.</p>
+          <div className="notice ok" style={{ marginTop: 12 }}>We sent a login link to {email}. Open it on this device to continue.</div>
         ) : (
-          <form onSubmit={send}>
-            <label htmlFor="email">Email</label>
-            <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} style={{ width: '100%', marginBottom: 12 }} />
-            <button disabled={status === 'sending'} style={{ width: '100%' }}>{status === 'sending' ? 'Sending…' : 'Email me a login link'}</button>
-          </form>
+          <>
+            <p className="text-2">We&apos;ll email you a one-time login link. No password needed.</p>
+            <form onSubmit={send} className="stack" style={{ gap: 12, marginTop: 14 }}>
+              <div>
+                <label className="field" htmlFor="email">Email</label>
+                <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+              <button type="submit" disabled={status === 'sending'}>{status === 'sending' ? 'Sending...' : 'Email me a login link'}</button>
+            </form>
+          </>
         )}
-        {status === 'error' && <p className="notice">{error}</p>}
+        {status === 'error' && <div className="notice error" style={{ marginTop: 12 }}>{error}</div>}
       </div>
     </main>
   );

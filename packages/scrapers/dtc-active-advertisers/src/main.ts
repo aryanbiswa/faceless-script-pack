@@ -52,7 +52,7 @@ if (mode === 'domains') {
 const lookbackDays = input.lookbackDays ?? 14;
 const sinceIso = new Date(Date.now() - lookbackDays * 86_400_000).toISOString().slice(0, 10);
 const withDomain = groups.filter((g) => g.domain && (mode === 'domains' || !(input.onlyRecentActivity ?? false) || g.recentAds > 0));
-log.info(`${groups.length} advertisers found, ${withDomain.length} with a website and new ads since ${sinceIso}.`);
+log.info(`${groups.length} advertisers found, ${withDomain.length} to check (${groups.filter((g) => g.recentAds > 0).length} launched ads since ${sinceIso}).`);
 
 // 2) Dedupe across runs (named store persists between runs).
 const seenStore = await Actor.openKeyValueStore('dtc-advertisers-seen');

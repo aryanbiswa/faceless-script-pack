@@ -1,82 +1,168 @@
-import Link from 'next/link';
 import SampleForm from './sample-form';
+import { SiteFooter, SiteHeader } from '@/components/site';
+import { IconCheck, IconGap, IconMegaphone, IconPen, IconStore } from '@/components/icons';
+import { createAdminClient, isConfigured } from '@/lib/supabase';
+import { formatDay, maskEmail } from '@/lib/format';
 
-const SAMPLE = [
-  { brand: 'GlowRoot Skin', ads: 9, since: 'Oct 6', missing: 'Klaviyo, SMS', contact: 'hello@glowroot…', opener: 'Saw your 9 new Meta ads for the vitamin C serum — you’re paying for clicks but have no abandoned-cart flow…' },
-  { brand: 'Dune Botanics', ads: 4, since: 'Oct 8', missing: 'Reviews app', contact: 'info@dunebot…', opener: '4 new video ads since Oct 8 is a real push for a 3-month-old store — the PDPs have no reviews yet…' },
-  { brand: 'Barkside Treats', ads: 12, since: 'Oct 2', missing: 'SMS', contact: 'team@barkside…', opener: 'Your 12 Meta ads are driving traffic to a store with email but no SMS — that’s usually 15–20% of revenue…' },
-];
+export const revalidate = 3600;
 
-export default function Home() {
+async function latestLeads() {
+  if (!isConfigured() || !process.env.SUPABASE_SECRET_KEY) return [];
+  try {
+    const db = createAdminClient();
+    const { data } = await db.from('leads').select('company, website, email, keyword, raw, created_at').is('client_id', null).order('created_at', { ascending: false }).limit(60);
+    // Show the brands with the most recently launched ads first.
+    return (data ?? []).sort((a: any, b: any) => String(b.raw?.lastAdSeen ?? '').localeCompare(String(a.raw?.lastAdSeen ?? ''))).slice(0, 6);
+  } catch {
+    return [];
+  }
+}
+
+export default async function Home() {
+  const leads = await latestLeads();
+  const scanDate = leads.length ? formatDay(leads.map((l: any) => l.created_at).sort().at(-1)) : null;
+
   return (
     <>
-      <nav className="top">
-        <a className="brand" href="/">AdSignal Leads</a>
-        <span className="spacer" />
-        <a href="#pricing">Pricing</a>
-        <Link href="/login">Log in</Link>
-      </nav>
-      <main className="wrap">
-        <section className="hero">
-          <h1>Shopify brands paying for Meta ads <em>right now</em>.</h1>
-          <p>
-            Every Monday you get a fresh list of DTC brands currently running Facebook &amp; Instagram ads (new advertisers flagged first),
-            with live-ad proof, the apps they’re missing, contact emails and a ready-to-send opener. Built for agencies, UGC creators and Shopify app makers.
+      <SiteHeader />
+      <main>
+        <section className="hero container">
+          <div className="eyebrow">Lead lists for agencies that sell to Shopify brands</div>
+          <h1>Shopify brands paying for Meta ads right now, delivered every Monday.</h1>
+          <p className="lede">
+            We scan the Meta Ad Library every night, check each advertiser&apos;s store, and send you the brands worth contacting: links to their live ads,
+            the marketing apps their store is missing, a contact email and a first line you can send.
           </p>
-          <div className="row">
-            <a className="btn" href="#sample">Get 10 free sample leads</a>
-            <a className="btn ghost" href="#pricing">See pricing</a>
+          <div className="row" style={{ marginTop: 24 }}>
+            <a className="btn lg" href="#sample">Get 10 free leads</a>
+            <a className="btn secondary lg" href="#pricing">See pricing</a>
           </div>
-        </section>
 
-        <section className="card">
-          <h2>What a lead looks like</h2>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Brand</th><th>Meta ads</th><th>Started</th><th>Missing</th><th>Contact</th><th>Opener</th></tr></thead>
-              <tbody>
-                {SAMPLE.map((r) => (
-                  <tr key={r.brand}>
-                    <td><b>{r.brand}</b></td><td>{r.ads}</td><td>{r.since}</td><td>{r.missing}</td><td>{r.contact}</td><td className="opener">{r.opener}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="muted">Illustrative rows. Real leads include links to the live ads in Meta’s Ad Library.</p>
-        </section>
-
-        <section className="card">
-          <h2>Why “running ads right now” beats a store database</h2>
-          <div className="grid">
-            <div><b>Budget, right now.</b><p className="muted">A brand paying for traffic today has money and urgency today.</p></div>
-            <div><b>Proof attached.</b><p className="muted">Every lead links to its live ads. No guessing.</p></div>
-            <div><b>The gap to pitch.</b><p className="muted">We detect missing email, SMS, reviews and chat apps.</p></div>
-            <div><b>Fresh weekly.</b><p className="muted">New advertisers every week, never the same stale list.</p></div>
-          </div>
-        </section>
-
-        <section className="card" id="sample">
-          <h2>Get 10 free sample leads</h2>
-          <p className="muted">Pick a niche. We’ll show you 10 real brands from our latest scan and email them to you.</p>
-          <SampleForm />
-        </section>
-
-        <section className="card" id="pricing">
-          <h2>Pricing</h2>
-          <div className="grid">
-            <div className="card">
-              <h3>Starter — $49/mo</h3>
-              <p className="muted">1 niche · ~250 new brands/month · Monday email + CSV · client portal</p>
+          {leads.length > 0 && (
+            <div className="card" style={{ marginTop: 40 }}>
+              <div className="card-head">
+                <div>
+                  <h2>From the latest scan</h2>
+                  <div className="sub">Real rows from {scanDate}. Emails are hidden here and included in full in your list.</div>
+                </div>
+              </div>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Brand</th><th>Search term</th><th className="num">Ads running</th><th>Latest ad</th><th>Missing from store</th><th>Contact</th></tr>
+                  </thead>
+                  <tbody>
+                    {leads.map((l: any) => (
+                      <tr key={l.website}>
+                        <td><div className="cell-title">{l.company}</div><div className="cell-sub">{(l.website ?? '').replace(/^https?:\/\//, '')}</div></td>
+                        <td className="text-2">{l.keyword ?? ''}</td>
+                        <td className="num">{l.raw?.adsCount ?? 0}</td>
+                        <td className="nowrap text-2">{l.raw?.lastAdSeen ? formatDay(l.raw.lastAdSeen) : 'Not shown'}</td>
+                        <td className="text-2">{(l.raw?.missingApps ?? []).slice(0, 2).join(', ') || 'Nothing obvious'}</td>
+                        <td className="text-2">{l.email ? maskEmail(l.email) : l.raw?.instagram ? 'Instagram' : 'Contact form'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-            <div className="card">
-              <h3>Pro — $129/mo</h3>
-              <p className="muted">Up to 3 niches · ~1,000 new brands/month · AI-written openers · priority niches</p>
+          )}
+        </section>
+
+        <section className="section">
+          <div className="container">
+            <h2 className="title">What every lead includes</h2>
+            <p className="intro">Each row is checked against the brand&apos;s live store before it reaches you.</p>
+            <div className="features">
+              <div className="card feature">
+                <div className="icon-box"><IconMegaphone /></div>
+                <h3>Live ad evidence</h3>
+                <p>How many ads the brand is running, when the latest one launched, and a link to view them in Meta&apos;s Ad Library.</p>
+              </div>
+              <div className="card feature">
+                <div className="icon-box"><IconStore /></div>
+                <h3>Store details</h3>
+                <p>Confirmed Shopify store with product count, price range and country.</p>
+              </div>
+              <div className="card feature">
+                <div className="icon-box"><IconGap /></div>
+                <h3>The gap to pitch</h3>
+                <p>Which email, SMS, reviews and live chat tools the store is missing, detected from its code.</p>
+              </div>
+              <div className="card feature">
+                <div className="icon-box"><IconPen /></div>
+                <h3>Contact and first line</h3>
+                <p>Public contact email and Instagram, plus an opening line that references the brand&apos;s ads.</p>
+              </div>
             </div>
           </div>
-          <p className="muted">Cancel anytime. Start with the free sample above.</p>
+        </section>
+
+        <section className="section">
+          <div className="container">
+            <h2 className="title">How it works</h2>
+            <div className="steps">
+              <div className="card step"><h3>Tell us your niches</h3><p>Pick up to three, such as skincare, candles or pet supplies.</p></div>
+              <div className="card step"><h3>We scan every night</h3><p>Advertisers come from the Meta Ad Library and every store is checked. A brand you already received is never sent again.</p></div>
+              <div className="card step"><h3>Your list arrives Monday</h3><p>An email with the top leads, plus a portal where you can search and download everything as CSV.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="pricing">
+          <div className="container">
+            <h2 className="title">Pricing</h2>
+            <p className="intro">Billed monthly in USD. Cancel anytime.</p>
+            <div className="plans">
+              <div className="card plan">
+                <div><h3>Starter</h3><div className="price">$49 <small>/ month</small></div></div>
+                <ul>
+                  <li><IconCheck />1 niche</li>
+                  <li><IconCheck />Up to 250 leads per month</li>
+                  <li><IconCheck />Monday email with CSV</li>
+                  <li><IconCheck />Client portal with search and export</li>
+                </ul>
+                <a className="btn secondary" href="#sample">Start with 10 free leads</a>
+              </div>
+              <div className="card plan">
+                <div><h3>Pro</h3><div className="price">$129 <small>/ month</small></div></div>
+                <ul>
+                  <li><IconCheck />Up to 3 niches</li>
+                  <li><IconCheck />Up to 1,000 leads per month</li>
+                  <li><IconCheck />Personalized first line on every lead</li>
+                  <li><IconCheck />Everything in Starter</li>
+                </ul>
+                <a className="btn" href="#sample">Start with 10 free leads</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="sample">
+          <div className="container">
+            <h2 className="title">Get 10 free leads</h2>
+            <p className="intro">Enter a niche and your email. You&apos;ll see 10 brands from the latest scan right here, and we&apos;ll email you the full rows.</p>
+            <div className="card" style={{ marginTop: 20, padding: 18 }}>
+              <SampleForm />
+            </div>
+          </div>
+        </section>
+
+        <section className="section">
+          <div className="container">
+            <h2 className="title">Questions</h2>
+            <div className="faq">
+              <details className="card"><summary>Where does the data come from?</summary><p>From Meta&apos;s public Ad Library and the public pages of each store. We don&apos;t log into anyone&apos;s account or buy data.</p></details>
+              <details className="card"><summary>How fresh is it?</summary><p>Stores are scanned every night. Every lead shows the launch date of the brand&apos;s most recent ad, so you can prioritize the newest activity.</p></details>
+              <details className="card"><summary>Will I get the same brand twice?</summary><p>No. Once a brand is in your list, it is never sent to you again.</p></details>
+              <details className="card"><summary>What if a lead has no email?</summary><p>Some stores only offer a contact form. Those leads still include the store link and Instagram account. In recent scans, a little over half of stores published an email address.</p></details>
+              <details className="card"><summary>Am I allowed to email these brands?</summary><p>These are business contacts. You are responsible for following CAN-SPAM and any other law that applies to your outreach, including honoring unsubscribe requests.</p></details>
+              <details className="card"><summary>Can I cancel?</summary><p>Yes, anytime. Your access runs until the end of the period you paid for. See the <a href="/refunds">refund policy</a>.</p></details>
+            </div>
+          </div>
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

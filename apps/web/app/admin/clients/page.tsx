@@ -1,9 +1,13 @@
 import { revalidatePath } from 'next/cache';
+import { PageHead } from '@/components/shell';
+import { IconMail } from '@/components/icons';
 import { requireAdmin } from '@/lib/auth';
 import { logJob } from '@/lib/log';
 import { siteUrl } from '@/lib/runs';
 
 export const dynamic = 'force-dynamic';
+
+const STATUS_CLASS: Record<string, string> = { active: 'ok', trial: 'accent', paused: 'info', cancelled: 'idle' };
 
 const parseKeywords = (s: FormDataEntryValue | null) =>
   String(s ?? '').split(',').map((k) => k.trim().toLowerCase()).filter(Boolean);
@@ -33,7 +37,9 @@ async function saveClient(formData: FormData) {
 async function setStatus(formData: FormData) {
   'use server';
   const { db } = await requireAdmin();
-  await db.from('clients').update({ status: String(formData.get('status')) }).eq('id', String(formData.get('id')));
+  const status = String(formData.get('status'));
+  await db.from('clients').update({ status }).eq('id', String(formData.get('id')));
+  await logJob(db, 'admin', `Client ${formData.get('email')} set to ${status}`);
   revalidatePath('/admin/clients');
 }
 
@@ -49,67 +55,88 @@ async function invite(formData: FormData) {
 export default async function ClientsPage() {
   const { db } = await requireAdmin();
   const { data: clients } = await db.from('clients').select('*').order('created_at', { ascending: false });
-  const { data: counts } = await db.from('leads').select('client_id').not('client_id', 'is', null);
+  const { data: counts } = await db.from('leads').select('client_id').not('client_id', 'is', null).limit(100000);
   const leadCount = new Map<string, number>();
   for (const r of counts ?? []) leadCount.set(r.client_id, (leadCount.get(r.client_id) ?? 0) + 1);
 
   return (
     <>
-      <h1>Clients</h1>
-      <div className="card">
-        <h2>Add client</h2>
-        <ClientForm action={saveClient} />
-      </div>
-      {(clients ?? []).map((c: any) => (
-        <div className="card" key={c.id}>
-          <div className="row">
-            <h3 style={{ margin: 0 }}>{c.company || c.name || c.email}</h3>
-            <span className={`badge ${c.status}`}>{c.status}</span>
-            <span className="badge">{c.plan}</span>
-            <span className="muted">{c.email} · {leadCount.get(c.id) ?? 0} leads · {c.profile_id ? 'portal linked' : 'not logged in yet'}</span>
-            <span className="spacer" />
-            <form action={setStatus}>
-              <input type="hidden" name="id" value={c.id} />
-              <input type="hidden" name="status" value={c.status === 'paused' ? 'active' : 'paused'} />
-              <button className="ghost">{c.status === 'paused' ? 'Resume' : 'Pause'}</button>
-            </form>
-            <form action={invite}>
-              <input type="hidden" name="email" value={c.email} />
-              <button className="ghost">Send portal invite</button>
-            </form>
+      <PageHead title="Clients" sub="Lead-service subscribers. Their niches decide which keywords the nightly scan searches." />
+      <div className="stack">
+        <div className="card">
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Client</th><th>Plan</th><th>Status</th><th>Niches</th><th className="num">Leads</th><th>Portal</th><th></th></tr></thead>
+              <tbody>
+                {(clients ?? []).map((c: any) => (
+                  <tr key={c.id}>
+                    <td><div className="cell-title">{c.company || c.name || c.email}</div><div className="cell-sub">{c.email}</div></td>
+                    <td className="text-2">{c.plan === 'pro' ? 'Pro, $129' : 'Starter, $49'}</td>
+                    <td><span className={`status ${STATUS_CLASS[c.status] ?? 'idle'}`}>{c.status}</span></td>
+                    <td className="text-2">{(c.niche_config?.keywords ?? []).join(', ') || 'All niches'}</td>
+                    <td className="num">{leadCount.get(c.id) ?? 0}</td>
+                    <td className="small text-2">{c.profile_id ? 'Linked' : 'Not logged in yet'}</td>
+                    <td>
+                      <div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                        <form action={setStatus}>
+                          <input type="hidden" name="id" value={c.id} />
+                          <input type="hidden" name="email" value={c.email} />
+                          <input type="hidden" name="status" value={c.status === 'paused' ? 'active' : 'paused'} />
+                          <button type="submit" className="secondary sm">{c.status === 'paused' ? 'Resume' : 'Pause'}</button>
+                        </form>
+                        <form action={invite}>
+                          <input type="hidden" name="email" value={c.email} />
+                          <button type="submit" className="secondary sm" title="Email a portal login link"><IconMail />Invite</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {!clients?.length && <tr><td colSpan={7} className="empty">No clients yet. Add your first one below.</td></tr>}
+              </tbody>
+            </table>
           </div>
-          <p className="muted">Niche keywords: {(c.niche_config?.keywords ?? []).join(', ') || '— (gets all leads)'}</p>
-          <details>
-            <summary>Edit</summary>
-            <ClientForm action={saveClient} client={c} />
-          </details>
         </div>
-      ))}
+
+        {(clients ?? []).map((c: any) => (
+          <details key={c.id} className="card">
+            <summary className="card-head" style={{ cursor: 'pointer', borderBottom: 0 }}>
+              <h3>Edit {c.company || c.email}</h3>
+            </summary>
+            <div className="card-body" style={{ borderTop: '1px solid var(--border)' }}><ClientForm action={saveClient} client={c} /></div>
+          </details>
+        ))}
+
+        <div className="card">
+          <div className="card-head"><div><h2>Add a client</h2><div className="sub">Status starts as trial. Billing updates it automatically once payments are connected.</div></div></div>
+          <div className="card-body"><ClientForm action={saveClient} /></div>
+        </div>
+      </div>
     </>
   );
 }
 
 function ClientForm({ action, client }: { action: (fd: FormData) => Promise<void>; client?: any }) {
   return (
-    <form action={action} style={{ marginTop: 8 }}>
+    <form action={action}>
       {client && <input type="hidden" name="id" value={client.id} />}
-      <div className="grid">
-        <div><label>Email</label><input name="email" type="email" required defaultValue={client?.email} /></div>
-        <div><label>Name</label><input name="name" defaultValue={client?.name} /></div>
-        <div><label>Company</label><input name="company" defaultValue={client?.company} /></div>
+      <div className="form-grid">
+        <div><label className="field">Email</label><input name="email" type="email" required defaultValue={client?.email} /></div>
+        <div><label className="field">Name</label><input name="name" defaultValue={client?.name} /></div>
+        <div><label className="field">Company</label><input name="company" defaultValue={client?.company} /></div>
         <div>
-          <label>Plan</label>
+          <label className="field">Plan</label>
           <select name="plan" defaultValue={client?.plan ?? 'starter'}>
             <option value="starter">Starter ($49)</option>
             <option value="pro">Pro ($129)</option>
           </select>
         </div>
-        <div><label>Niche keywords (comma separated)</label><input name="keywords" defaultValue={(client?.niche_config?.keywords ?? []).join(', ')} placeholder="skincare, candles" /></div>
-        <div><label>Timezone</label><input name="timezone" defaultValue={client?.timezone ?? 'America/New_York'} /></div>
+        <div><label className="field">Niche keywords, comma separated</label><input name="keywords" defaultValue={(client?.niche_config?.keywords ?? []).join(', ')} placeholder="skincare, candles" /></div>
+        <div><label className="field">Timezone</label><input name="timezone" defaultValue={client?.timezone ?? 'America/New_York'} /></div>
       </div>
-      <label style={{ marginTop: 8 }}>Notes</label>
-      <textarea name="notes" defaultValue={client?.notes ?? ''} style={{ minHeight: 50, fontFamily: 'inherit' }} />
-      <button style={{ marginTop: 8 }}>{client ? 'Save' : 'Add client'}</button>
+      <label className="field" style={{ marginTop: 14 }}>Notes</label>
+      <textarea className="plain" name="notes" defaultValue={client?.notes ?? ''} />
+      <div style={{ marginTop: 12 }}><button type="submit">{client ? 'Save changes' : 'Add client'}</button></div>
     </form>
   );
 }
