@@ -64,6 +64,25 @@ export const isShopifyHtml = (html: string) => /cdn\.shopify\.com|Shopify\.theme
 const EMAIL_RE = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|us|shop|store|ca|uk|au|de|fr|nz|ie|eu|biz|info|me|ai|in)(?![a-z])/gi;
 const JUNK_EMAIL = /(example\.|sentry|wixpress|\.png|\.jpg|\.jpeg|\.gif|\.webp|\.svg|@2x|shopify\.com|domain\.com|email\.com|yourstore|u003e)/i;
 
+const WEBMAIL = new Set(['gmail.com', 'googlemail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com', 'me.com', 'aol.com', 'proton.me', 'protonmail.com', 'zoho.com']);
+const baseName = (host: string) => host.toLowerCase().replace(/^www\./, '').split('.')[0].replace(/[^a-z0-9]/g, '');
+
+/**
+ * Is this email likely the brand's own inbox? Themes and apps often leave a developer's or vendor's address in the
+ * page (e.g. dev@some-theme-studio.com). Keep: same/related domain as the store, or a personal webmail address.
+ */
+export function isLikelyOwnEmail(email: string, storeDomain: string, brand = ''): boolean {
+    const domain = email.split('@')[1]?.toLowerCase() ?? '';
+    if (!domain) return false;
+    if (WEBMAIL.has(domain)) return true;
+    const a = baseName(domain);
+    const b = baseName(storeDomain);
+    const brandKey = brand.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!a || !b) return false;
+    if (a === b || a.includes(b) || b.includes(a)) return true;
+    return brandKey.length >= 4 && (a.includes(brandKey) || brandKey.includes(a));
+}
+
 export function extractContacts($: CheerioAPI, html: string) {
     const emails = new Set<string>();
     $('a[href^="mailto:"]').each((_, el) => {

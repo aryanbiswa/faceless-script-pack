@@ -1,7 +1,7 @@
 import { Actor, log } from 'apify';
 import { CheerioCrawler } from '@crawlee/cheerio';
 import { fetchAdvertisers, hostOf, type AdvertiserGroup } from './adlibrary.js';
-import { detectApps, emptyFacts, extractContacts, isShopifyHtml, missingApps, productFacts, type StoreFacts } from './store.js';
+import { detectApps, emptyFacts, extractContacts, isLikelyOwnEmail, isShopifyHtml, missingApps, productFacts, type StoreFacts } from './store.js';
 import { templateOpener } from './opener.js';
 
 interface Input {
@@ -133,6 +133,8 @@ for (const [domain, g] of byDomain) {
     const storeAgeDays = f.oldestProductDate ? Math.max(0, Math.round((now.getTime() - Date.parse(f.oldestProductDate)) / 86_400_000)) : null;
     const missing = f.isShopify ? missingApps(f.appsDetected) : [];
     const brand = f.storeName || g.pageName || domain;
+    // Drop developer/vendor addresses left in themes; keep the brand's own inbox.
+    const ownEmails = f.emails.filter((e) => isLikelyOwnEmail(e, domain, brand));
     const lead = {
         brand,
         domain,
@@ -156,8 +158,9 @@ for (const [domain, g] of byDomain) {
         sampleAdLinks: g.sampleLinks,
         appsDetected: f.appsDetected,
         missingApps: missing,
-        emails: f.emails,
-        primaryEmail: f.emails[0] ?? null,
+        emails: ownEmails,
+        otherEmails: f.emails.filter((e) => !ownEmails.includes(e)),
+        primaryEmail: ownEmails[0] ?? null,
         phone: f.phone,
         instagram: f.instagram,
         tiktok: f.tiktok,
