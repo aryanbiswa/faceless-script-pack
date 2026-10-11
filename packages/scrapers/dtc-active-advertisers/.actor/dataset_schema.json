@@ -1,0 +1,27 @@
+{
+  "actorSpecification": 1,
+  "fields": {},
+  "views": {
+    "overview": {
+      "title": "Leads",
+      "transformation": {
+        "fields": ["brand", "website", "isShopify", "adsCount", "firstAdSeen", "storeAgeDays", "missingApps", "primaryEmail", "instagram", "opener"]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "brand": { "label": "Brand" },
+          "website": { "label": "Website", "format": "link" },
+          "isShopify": { "label": "Shopify", "format": "boolean" },
+          "adsCount": { "label": "Ads", "format": "number" },
+          "firstAdSeen": { "label": "First ad seen", "format": "date" },
+          "storeAgeDays": { "label": "Store age (days)", "format": "number" },
+          "missingApps": { "label": "Missing" },
+          "primaryEmail": { "label": "Email" },
+          "instagram": { "label": "Instagram", "format": "link" },
+          "opener": { "label": "Opener" }
+        }
+      }
+    }
+  }
+}

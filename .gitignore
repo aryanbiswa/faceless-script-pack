@@ -8,3 +8,6 @@ __pycache__/
 dist/
 storage/
 .DS_Store
+*.tsbuildinfo
+next-env.d.ts
+.vercel

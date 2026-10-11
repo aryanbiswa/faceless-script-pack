@@ -1,0 +1,39 @@
+const API = 'https://api.apify.com/v2';
+
+function token() {
+  const t = process.env.APIFY_TOKEN;
+  if (!t) throw new Error('APIFY_TOKEN is not set');
+  return t;
+}
+
+/** "user/actor" and "user~actor" both work; the REST path needs "~". */
+const actorPath = (actorId: string) => encodeURIComponent(actorId.replace('/', '~'));
+
+/** Start an actor run with an ad-hoc webhook that calls us back when it finishes. */
+export async function startActorRun(actorId: string, input: unknown, webhookUrl: string) {
+  const webhooks = Buffer.from(
+    JSON.stringify([{ eventTypes: ['ACTOR.RUN.SUCCEEDED', 'ACTOR.RUN.FAILED', 'ACTOR.RUN.TIMED_OUT', 'ACTOR.RUN.ABORTED'], requestUrl: webhookUrl }]),
+  ).toString('base64');
+  const res = await fetch(`${API}/acts/${actorPath(actorId)}/runs?webhooks=${webhooks}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(`Apify start failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
+  const { data } = await res.json();
+  return data as { id: string; status: string; defaultDatasetId: string; startedAt: string };
+}
+
+export async function getRun(runId: string) {
+  const res = await fetch(`${API}/actor-runs/${runId}`, { headers: { Authorization: `Bearer ${token()}` } });
+  if (!res.ok) throw new Error(`Apify run lookup failed (${res.status})`);
+  return (await res.json()).data as { id: string; status: string; defaultDatasetId: string; finishedAt: string | null; usageTotalUsd?: number };
+}
+
+export async function getDatasetItems(datasetId: string, limit = 5000): Promise<any[]> {
+  const res = await fetch(`${API}/datasets/${datasetId}/items?clean=true&format=json&limit=${limit}`, {
+    headers: { Authorization: `Bearer ${token()}` },
+  });
+  if (!res.ok) throw new Error(`Apify dataset fetch failed (${res.status})`);
+  return res.json();
+}

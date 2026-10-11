@@ -1,0 +1,82 @@
+{
+  "title": "DTC Active Advertisers input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "mode": {
+      "title": "Mode",
+      "type": "string",
+      "description": "adLibrary = search the Meta Ad Library by keyword (normal use). domains = only enrich the store domains you list (for testing or your own lists).",
+      "editor": "select",
+      "enum": ["adLibrary", "domains"],
+      "enumTitles": ["Search Meta Ad Library", "Enrich my domains"],
+      "default": "adLibrary"
+    },
+    "keywords": {
+      "title": "Niche keywords",
+      "type": "array",
+      "description": "One Ad Library search per keyword, e.g. 'skincare', 'candles', 'dog treats'.",
+      "editor": "stringList",
+      "prefill": ["skincare", "candles", "dog treats"],
+      "default": ["skincare"]
+    },
+    "country": {
+      "title": "Ad country",
+      "type": "string",
+      "description": "2-letter country code the ads are shown in.",
+      "editor": "textfield",
+      "default": "US"
+    },
+    "lookbackDays": {
+      "title": "Ads started within (days)",
+      "type": "integer",
+      "description": "Only ads that started in the last N days count as a fresh signal.",
+      "minimum": 1,
+      "maximum": 90,
+      "default": 14
+    },
+    "maxAdsPerKeyword": {
+      "title": "Max ads per keyword",
+      "type": "integer",
+      "description": "How many ads to pull from the Ad Library per keyword. Several ads usually belong to the same advertiser.",
+      "minimum": 10,
+      "maximum": 2000,
+      "default": 150
+    },
+    "adLibraryActorId": {
+      "title": "Ad Library source actor",
+      "type": "string",
+      "description": "Apify actor used to read the Meta Ad Library.",
+      "editor": "textfield",
+      "default": "curious_coder/facebook-ads-library-scraper"
+    },
+    "domains": {
+      "title": "Domains (domains mode only)",
+      "type": "array",
+      "description": "Store domains to enrich, e.g. 'allbirds.com'.",
+      "editor": "stringList",
+      "default": []
+    },
+    "onlyShopify": {
+      "title": "Only Shopify stores",
+      "type": "boolean",
+      "description": "Drop advertisers whose website is not a Shopify store.",
+      "default": true
+    },
+    "onlyNew": {
+      "title": "Only new advertisers (dedupe across runs)",
+      "type": "boolean",
+      "description": "Skip stores this actor already returned in a previous run.",
+      "default": false
+    },
+    "maxConcurrency": {
+      "title": "Max concurrency",
+      "type": "integer",
+      "description": "Parallel store checks. Keep it low to stay polite.",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 5
+    }
+  },
+  "required": []
+}
