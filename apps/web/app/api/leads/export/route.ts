@@ -14,7 +14,11 @@ export async function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams.get('q');
   const onlyNew = request.nextUrl.searchParams.get('new');
 
-  let query = supabase.from('leads').select('*').not('client_id', 'is', null).order('created_at', { ascending: false }).limit(10000);
+  // Export only the viewer's own subscription (admins can read every row through RLS, so filter explicitly).
+  const { data: client } = await supabase.from('clients').select('id').eq('profile_id', viewer.id).maybeSingle();
+  if (!client) return NextResponse.json({ error: 'No lead subscription is linked to this login.' }, { status: 404 });
+
+  let query = supabase.from('leads').select('*').eq('client_id', client.id).order('created_at', { ascending: false }).limit(10000);
   if (q) query = query.or(`company.ilike.%${q.replace(/[%,()]/g, '')}%,website.ilike.%${q.replace(/[%,()]/g, '')}%`);
   if (onlyNew) query = query.gte('created_at', new Date(Date.now() - 7 * 86_400_000).toISOString());
   const { data, error } = await query;
