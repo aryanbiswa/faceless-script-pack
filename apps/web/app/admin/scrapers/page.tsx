@@ -1,5 +1,6 @@
 ﻿import { revalidatePath } from 'next/cache';
 import { PageHead } from '@/components/shell';
+import SubmitButton from '@/components/submit-button';
 import { IconPlay, IconRadar, IconRefresh } from '@/components/icons';
 import { requireAdmin } from '@/lib/auth';
 import { getRun } from '@/lib/apify';
@@ -97,7 +98,7 @@ export default async function ScrapersPage() {
                 </div>
                 <span className={`status ${s.enabled ? 'ok' : 'idle'}`} style={{ marginLeft: 6 }}>{s.enabled ? 'Nightly run on' : 'Nightly run off'}</span>
                 <span className="spacer" />
-                <form action={runNow}><input type="hidden" name="id" value={s.id} /><button type="submit"><IconPlay />Run now</button></form>
+                <form action={runNow}><input type="hidden" name="id" value={s.id} /><SubmitButton pending="Starting..."><IconPlay />Run now</SubmitButton></form>
               </div>
               <div className="table-wrap">
                 <table>
@@ -111,7 +112,7 @@ export default async function ScrapersPage() {
                         <td className="num">{money(Number(r.cost_usd ?? 0))}</td>
                         <td className="small muted">{r.error ?? ''}</td>
                         <td className="num">
-                          <form action={reingest}><input type="hidden" name="apify_run_id" value={r.apify_run_id} /><button type="submit" className="secondary sm"><IconRefresh />Re-import</button></form>
+                          <form action={reingest}><input type="hidden" name="apify_run_id" value={r.apify_run_id} /><SubmitButton className="secondary sm" pending="Importing..."><IconRefresh />Re-import</SubmitButton></form>
                         </td>
                       </tr>
                     ))}
@@ -148,7 +149,7 @@ function ScraperForm({ action, scraper }: { action: (fd: FormData) => Promise<vo
       </div>
       <label className="field" style={{ marginTop: 14 }}>Input defaults (JSON). Keywords come from active clients&apos; niches.</label>
       <textarea name="input_defaults" defaultValue={JSON.stringify(scraper?.input_defaults ?? {}, null, 2)} />
-      <div style={{ marginTop: 12 }}><button type="submit">{scraper ? 'Save settings' : 'Add scraper'}</button></div>
+      <div style={{ marginTop: 12 }}><SubmitButton pending="Saving...">{scraper ? 'Save settings' : 'Add scraper'}</SubmitButton></div>
     </form>
   );
 }

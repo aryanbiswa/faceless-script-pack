@@ -1,5 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import { PageHead } from '@/components/shell';
+import SubmitButton from '@/components/submit-button';
 import { IconMail } from '@/components/icons';
 import { requireAdmin } from '@/lib/auth';
 import { logJob } from '@/lib/log';
@@ -82,11 +83,11 @@ export default async function ClientsPage() {
                           <input type="hidden" name="id" value={c.id} />
                           <input type="hidden" name="email" value={c.email} />
                           <input type="hidden" name="status" value={c.status === 'paused' ? 'active' : 'paused'} />
-                          <button type="submit" className="secondary sm">{c.status === 'paused' ? 'Resume' : 'Pause'}</button>
+                          <SubmitButton className="secondary sm" pending="Saving...">{c.status === 'paused' ? 'Resume' : 'Pause'}</SubmitButton>
                         </form>
                         <form action={invite}>
                           <input type="hidden" name="email" value={c.email} />
-                          <button type="submit" className="secondary sm" title="Email a portal login link"><IconMail />Invite</button>
+                          <SubmitButton className="secondary sm" pending="Sending..." title="Email a portal login link"><IconMail />Invite</SubmitButton>
                         </form>
                       </div>
                     </td>
@@ -136,7 +137,7 @@ function ClientForm({ action, client }: { action: (fd: FormData) => Promise<void
       </div>
       <label className="field" style={{ marginTop: 14 }}>Notes</label>
       <textarea className="plain" name="notes" defaultValue={client?.notes ?? ''} />
-      <div style={{ marginTop: 12 }}><button type="submit">{client ? 'Save changes' : 'Add client'}</button></div>
+      <div style={{ marginTop: 12 }}><SubmitButton pending="Saving...">{client ? 'Save changes' : 'Add client'}</SubmitButton></div>
     </form>
   );
 }
