@@ -104,7 +104,7 @@ Think of the business as a small shop:
 1. **Admin, then Clients, then Add a client.** Enter their email, plan, and niches. Niches are search words like `candles, skincare, dog treats`, separated by commas.
 2. Take payment. For now that means an invoice (PayPal or Wise) until we set up payments together.
 3. Set their status to **active**.
-4. Click **Invite**. They get a login email from support@daure.in and can then see their leads at daure.in/portal.
+4. Click **Invite**. They get an email from support@daure.in called "Your Daure lead list is ready". The button logs them straight into daure.in/portal. It works once and expires after 1 hour. After that they log in any time at daure.in/login.
 
 ### What runs automatically
 | When | What happens | Condition |
@@ -388,6 +388,6 @@ Follow these in order, word by word. In the steps, **NEWDOMAIN.com** means your 
 
 ## 13. Still to do
 1. **Payments:** a step-by-step session together. Until then, invoice by PayPal or Wise and mark the client "active".
-2. **Get the first clients.** See `OUTREACH.md` once it exists.
+2. **Get the first clients.** Follow `OUTREACH.md` in this folder.
 3. **Optional:** a Gemini key for AI-written first lines (section 8).
 4. **Optional:** reply as support@daure.in from Gmail (section 6c).
