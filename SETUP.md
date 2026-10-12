@@ -12,19 +12,20 @@
 - **GitHub**: private repo `aryanbiswa/side-hustle-platform` created, remote `origin` added.
   - Push once from a normal terminal (`git push -u origin main`). It opens a GitHub sign-in in your browser.
 
+- **Domain daure.in** (GoDaddy, DNS managed there): points to the Vercel project; www redirects to the apex.
+  - Product renamed to Daure (`NEXT_PUBLIC_BRAND_NAME`; rename later = change it plus `NEXT_PUBLIC_SITE_URL`, add the new domain, redeploy).
+  - Supabase Site URL https://daure.in plus redirect `https://daure.in/**`.
+- **Email**: Resend domain daure.in verified (DKIM `resend._domainkey`, CNAMEs `send` and `rsend`), sender `Daure <support@daure.in>`.
+  - Key `daure-website` (sending only) is in Vercel and `.env.local`.
+  - Supabase custom SMTP uses smtp.resend.com:465, user `resend`, with a separate key `supabase-login-emails`.
+- **Inbound**: ImprovMX forwards every @daure.in address (catch-all) to aryanbchhetry28@gmail.com (MX mx1/mx2.improvmx.com, SPF include:spf.improvmx.com).
+
 ## Daily use
-- Admin: https://adsignal-leads.vercel.app/admin. Log in at /login with aryanbchhetry28@gmail.com.
+- Admin: https://daure.in/admin. Log in at https://daure.in/login with aryanbchhetry28@gmail.com.
 - Add a client: Admin → Clients → Add a client (email, plan, niches). Set status to active once they pay.
 - Run a scan anytime: Admin → Scrapers → Run now (~$0.20 of Apify credit). Leads appear 2 to 4 minutes later.
 - Nightly scans start automatically once one client is active.
 
 ## Remaining steps (need you)
-1. **Resend (email)**:
-   - resend.com → sign up → API Keys → create.
-   - Add `RESEND_API_KEY` in Vercel → Project → Settings → Environment Variables, then redeploy.
-   - Without a verified domain it only delivers to your own email.
-   - For clients: add a domain (~$10/yr), set `EMAIL_FROM=AdSignal <hello@yourdomain.com>`.
-   - Also enter Resend's SMTP details in Supabase → Authentication → Emails → SMTP, so portal invites reach any address.
-2. **Payments**: to do together, step by step. Until then, invoice by Wise/PayPal and mark the client active.
-3. **Optional, AI first lines**: aistudio.google.com → Get API key → Vercel env `GEMINI_API_KEY` and `LLM_PROVIDER=gemini`.
-4. **Optional, contact address**: Vercel env `CONTACT_EMAIL` to show a different email in the footer and legal pages.
+1. **Payments**: to do together, step by step. Until then, invoice by Wise/PayPal and mark the client active.
+2. **Optional, AI first lines**: aistudio.google.com → Get API key → Vercel env `GEMINI_API_KEY` and `LLM_PROVIDER=gemini`.
