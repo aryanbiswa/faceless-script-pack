@@ -87,7 +87,7 @@ Once a week, look at the Google Sheet. Which message or agency type gets replies
 ## 5. Sending safely (so daure.in doesn't land in spam)
 
 - Send **by hand**, at most **20 a day**, each one personalised. No mass-mailing tools yet.
-- Send from Gmail as **aryan@daure.in** or **support@daure.in** (GUIDE.md section 6c explains how). Replies come back to your Gmail automatically.
+- Send cold messages from your **own Gmail** or **LinkedIn**, not through daure.in. daure.in sends the login and Monday emails through Resend, and Resend doesn't allow cold outreach. If daure.in gets spam complaints, or Resend suspends the account, clients stop getting their emails. Once someone replies and becomes a client, you can switch to support@daure.in (GUIDE.md section 6c).
 - No attachments in the first email and at most one link.
 - If someone says "not interested" or "remove me", stop at once and note it in the Sheet.
 - Never message the brands in the lead list yourself. They're the product, and agencies contact them.
