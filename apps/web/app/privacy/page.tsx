@@ -1,4 +1,5 @@
 import { ContactLine, LegalPage } from '@/components/legal';
+import { BRAND } from '@/lib/brand';
 
 export const metadata = { title: 'Privacy Policy' };
 
@@ -6,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy">
       <p>
-        This policy explains what personal information AdSignal (operated by Aryan, Bengaluru, India) collects, why, and the choices you have. It covers two
+        This policy explains what personal information {BRAND} (operated by Aryan, Bengaluru, India) collects, why, and the choices you have. It covers two
         groups: our customers and visitors, and the businesses that appear in our lead data.
       </p>
 

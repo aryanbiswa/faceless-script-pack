@@ -1,4 +1,5 @@
 import { formatDay } from './format';
+import { BRAND } from './brand';
 
 /** Minimal Resend sender (REST). Returns ok: false instead of throwing when email isn't configured. */
 export async function sendEmail(to: string, subject: string, html: string): Promise<{ ok: boolean; error?: string }> {
@@ -7,7 +8,7 @@ export async function sendEmail(to: string, subject: string, html: string): Prom
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM ?? 'AdSignal <onboarding@resend.dev>', to: [to], subject, html }),
+    body: JSON.stringify({ from: process.env.EMAIL_FROM ?? `${BRAND} <onboarding@resend.dev>`, to: [to], subject, html }),
   });
   if (!res.ok) return { ok: false, error: `Resend ${res.status}: ${(await res.text()).slice(0, 200)}` };
   return { ok: true };

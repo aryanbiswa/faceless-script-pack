@@ -1,4 +1,4 @@
-/* AdSignal design tokens. Warm neutral surfaces, orange accent, blue/green for data. Light theme only. */
+/* Design tokens. Warm neutral surfaces, orange accent, blue/green for data. Light theme only. */
 :root {
   color-scheme: light;
   --bg: #f3f2ef;

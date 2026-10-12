@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import NavLinks, { type NavItem } from './nav-links';
 import { IconLogout } from './icons';
+import { BRAND } from '@/lib/brand';
 
 /** Sidebar layout shared by the admin dashboard and the client portal. */
 export default function Shell({ items, home, who, whoSub, children }: { items: NavItem[]; home: string; who: string; whoSub: string; children: React.ReactNode }) {
@@ -9,7 +10,7 @@ export default function Shell({ items, home, who, whoSub, children }: { items: N
       <aside className="sidebar">
         <Link href={home} className="brand">
           <img src="/icon.svg" alt="" width={26} height={26} />
-          AdSignal
+          {BRAND}
         </Link>
         <NavLinks items={items} />
         <div className="sidebar-foot">

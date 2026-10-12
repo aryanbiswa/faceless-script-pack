@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient, isConfigured } from '@/lib/supabase';
 import { esc, leadsTableHtml, sendEmail } from '@/lib/email';
 import { logJob } from '@/lib/log';
+import { BRAND } from '@/lib/brand';
 
 // Public "10 free sample leads" endpoint: pulls from the shared lead pool (client_id = null).
 export async function POST(request: NextRequest) {
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
   }
   const sent = await sendEmail(
     email,
-    `Your ${leads.length} sample leads from AdSignal`,
+    `Your ${leads.length} sample leads from ${BRAND}`,
     `<div style="font-family:Arial,Helvetica,sans-serif;color:#1b1a18;font-size:15px;line-height:1.5"><p>Here are ${leads.length} brands running Meta ads from our latest scan${matched ? ` for <b>${esc(niche)}</b>` : ''}, with contact details and a first line you can send.</p>${leadsTableHtml(leads)}<p>Want a fresh list like this every Monday? Reply to this email.</p></div>`,
   );
   const preview = leads.map((l: any) => ({ company: l.company, website: l.website, raw: { adsCount: l.raw?.adsCount, missingApps: l.raw?.missingApps } }));

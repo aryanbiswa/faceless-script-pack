@@ -3,6 +3,7 @@
 import { createBrowserClient } from '@supabase/ssr';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { BRAND } from '@/lib/brand';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -43,7 +44,7 @@ export default function LoginPage() {
       <div className="card auth-card">
         <Link href="/" className="brand" style={{ padding: '0 0 18px' }}>
           <img src="/icon.svg" alt="" width={26} height={26} />
-          AdSignal
+          {BRAND}
         </Link>
         <h1 style={{ marginBottom: 6 }}>Log in</h1>
         {status === 'sent' ? (

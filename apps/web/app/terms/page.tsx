@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ContactLine, LegalPage } from '@/components/legal';
+import { BRAND } from '@/lib/brand';
 
 export const metadata = { title: 'Terms and Conditions' };
 
@@ -7,7 +8,7 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms and Conditions">
       <p>
-        These terms govern your use of AdSignal (the &quot;Service&quot;), a lead data subscription operated by Aryan, an individual based in Bengaluru,
+        These terms govern your use of {BRAND} (the &quot;Service&quot;), a lead data subscription operated by Aryan, an individual based in Bengaluru,
         Karnataka, India (&quot;we&quot;, &quot;us&quot;). By creating an account, requesting a sample or paying for a plan, you agree to these terms.
       </p>
 

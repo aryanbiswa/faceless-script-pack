@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BRAND } from '@/lib/brand';
 
 export const contactEmail = () => process.env.CONTACT_EMAIL || process.env.ADMIN_EMAIL || '';
 
@@ -8,7 +9,7 @@ export function SiteHeader() {
       <div className="container inner">
         <Link href="/" className="brand" style={{ padding: 0 }}>
           <img src="/icon.svg" alt="" width={26} height={26} />
-          AdSignal
+          {BRAND}
         </Link>
         <nav>
           <Link href="/#sample" className="hide-sm">Free sample</Link>
@@ -25,7 +26,7 @@ export function SiteFooter() {
   return (
     <footer className="site-foot">
       <div className="container inner">
-        <span>&copy; {new Date().getFullYear()} AdSignal</span>
+        <span>&copy; {new Date().getFullYear()} {BRAND}</span>
         <Link href="/terms">Terms</Link>
         <Link href="/privacy">Privacy</Link>
         <Link href="/refunds">Refunds</Link>
