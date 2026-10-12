@@ -5,6 +5,8 @@ import { IconMail } from '@/components/icons';
 import { requireAdmin } from '@/lib/auth';
 import { logJob } from '@/lib/log';
 import { siteUrl } from '@/lib/runs';
+import { emailButton, esc, sendEmail } from '@/lib/email';
+import { BRAND } from '@/lib/brand';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,9 +49,23 @@ async function setStatus(formData: FormData) {
 async function invite(formData: FormData) {
   'use server';
   const { db } = await requireAdmin();
-  const email = String(formData.get('email'));
-  const { error } = await db.auth.admin.inviteUserByEmail(email, { redirectTo: `${siteUrl()}/auth/callback?next=/portal` });
-  await logJob(db, 'admin', error ? `Invite to ${email} failed: ${error.message}` : `Portal invite sent to ${email}`, error ? 'error' : 'info');
+  const email = String(formData.get('email')).trim().toLowerCase();
+  // Supabase's own invite email links return tokens in a URL fragment our server callback can't read,
+  // so mint the one-time token here and send a token_hash link through Resend instead.
+  let link = await db.auth.admin.generateLink({ type: 'invite', email });
+  if (link.error) link = await db.auth.admin.generateLink({ type: 'magiclink', email }); // already has a login
+  const props = link.data?.properties;
+  if (link.error || !props?.hashed_token) {
+    await logJob(db, 'admin', `Invite to ${email} failed: ${link.error?.message ?? 'no token returned'}`, 'error');
+    return revalidatePath('/admin/clients');
+  }
+  const url = `${siteUrl()}/auth/callback?token_hash=${encodeURIComponent(props.hashed_token)}&type=${props.verification_type}&next=/portal`;
+  const sent = await sendEmail(
+    email,
+    `Your ${BRAND} lead list is ready`,
+    `<div style="font-family:Arial,Helvetica,sans-serif;color:#1b1a18;font-size:15px;line-height:1.5"><p>Your ${esc(BRAND)} account is set up. Click below to open your lead list. No password needed.</p><p>${emailButton(url, 'Open my leads')}</p><p style="color:#57534e;font-size:13px">This button works once and expires in 1 hour. After that, log in any time at <a href="${esc(siteUrl())}/login" style="color:#c04e0b">${esc(siteUrl().replace(/^https?:\/\//, ''))}/login</a> with this email address.</p></div>`,
+  );
+  await logJob(db, 'admin', sent.ok ? `Portal invite sent to ${email}` : `Invite to ${email} failed: ${sent.error}`, sent.ok ? 'info' : 'error');
   revalidatePath('/admin/clients');
 }
 

@@ -1,0 +1,393 @@
+# Daure: the complete guide
+
+Written 12 October 2026. This file explains everything that was built, how it is connected, how to use it every day, and how to fix or move it yourself.
+
+- **Keys and passwords** are NOT in this file. They are in `SECRETS.local.md`, in the same folder. That file stays on your computer only and is never uploaded to GitHub.
+- Each section starts with plain language. The "Technical" notes underneath are for you or a developer later.
+
+---
+
+## 1. What Daure is, in one minute
+
+Daure sells a weekly list of **Shopify stores that are paying for Facebook and Instagram ads right now**. Each lead in the list has:
+
+- the store's website and brand name
+- how many ads they are running, and when the latest one started
+- which common tools their store is missing (email marketing, SMS, reviews, live chat)
+- a contact email or Instagram
+- a ready-made first line for a sales message
+
+**Who buys it:** marketing agencies and freelancers who sell services to online stores. A store paying for ads has money to spend, and a missing tool tells the agency exactly what to pitch.
+
+**Price:** $49 a month (Starter) or $129 a month (Pro).
+
+**Where it lives:** https://daure.in
+
+"Daure" is a temporary name. Once the business earns money you plan to switch to a new name and domain. Section 10 explains exactly how.
+
+---
+
+## 2. Your accounts (who does what)
+
+Think of the business as a small shop:
+
+- **Vercel** is the building (it runs the website).
+- **Supabase** is the filing cabinet (the database plus the logins).
+- **Apify** is the researcher who goes out and finds the stores.
+- **Resend** is the courier for outgoing mail.
+- **ImprovMX** is the mail forwarder for incoming mail.
+- **GoDaddy** owns the shop's address (daure.in).
+- **GitHub** keeps a safe copy of the blueprints (the code).
+
+| Service | What it does for Daure | Account / how you log in | Browser it's open in |
+|---|---|---|---|
+| **Vercel** (vercel.com) | Hosts the website, runs the nightly and Monday jobs | Account `aryanbchhetry28-9897`. Project name `adsignal-leads` (the old name; it doesn't matter) | Your aryanbchhetry28 browser |
+| **Supabase** (supabase.com) | Database (clients, leads, logs) and the email login system | Organisation "aryanbiswa's Org", project `side-hustle` | aryanbchhetry28 browser |
+| **Apify** (apify.com) | Runs the scanner that finds the stores. $5 free credit per month | Username `holographic_lighter` | aryanbchhetry28 browser |
+| **Resend** (resend.com) | Sends all emails *from* support@daure.in | Google login, aryanbchhetry28@gmail.com | aryanbchhetry28 browser |
+| **ImprovMX** (improvmx.com) | Forwards every email sent *to* anything@daure.in into your Gmail | aryanbchhetry28@gmail.com | aryanbchhetry28 browser |
+| **GoDaddy** (godaddy.com) | Where daure.in is registered and where its DNS settings live | daureofficial@gmail.com | The "daure" browser |
+| **GitHub** (github.com) | Backup of all the code | Repo `aryanbiswa/side-hustle-platform` (private) | n/a |
+| **Gmail** | Where everything arrives: alerts, sample requests, replies | aryanbchhetry28@gmail.com | n/a |
+
+---
+
+## 3. How everything connects
+
+```
+                          daure.in  (GoDaddy holds the address book / DNS)
+                              |
+ Visitor or client  --->  WEBSITE on Vercel  <--->  DATABASE + LOGINS on Supabase
+                              |      ^
+          "Run scan" or 03:00 |      | "scan finished, here are the results" (webhook)
+                              v      |
+                         SCANNER on Apify  --->  Facebook Ad Library + each Shopify store (public data)
+
+ Emails OUT:  Website ---> Resend ---> client's inbox      (sent as support@daure.in)
+ Logins OUT:  Supabase ---> Resend ---> person's inbox     (sent as support@daure.in)
+ Emails IN:   anyone ---> anything@daure.in ---> ImprovMX ---> your Gmail
+```
+
+**In plain words:**
+
+1. Someone visits **daure.in**. GoDaddy's settings point that name to Vercel, so Vercel shows them the website.
+2. When a scan runs, the website asks **Apify** to search Facebook's public ad library for stores in each client's niche.
+3. Apify checks each store: is it Shopify, which apps does it use, and does it publish a contact email.
+4. When Apify finishes, it **calls the website back** (this is called a webhook). The website saves the new leads in **Supabase** and copies the right ones to each client.
+5. Every **Monday**, the website emails each client their new leads through **Resend**.
+6. When anyone writes to **support@daure.in** (or any@daure.in), **ImprovMX** forwards it to your Gmail.
+
+---
+
+## 4. Daily use
+
+### Log in to your admin
+1. Open **https://daure.in/login**
+2. Type `aryanbchhetry28@gmail.com`, then click **Email me a login link**.
+3. Open Gmail and click the link in the email from support@daure.in. Open it in the same browser.
+4. You land on **https://daure.in/admin**. If you ever land on the client page instead, change the address to `/admin`.
+
+### What each admin page shows
+| Page | What it's for |
+|---|---|
+| **Overview** | Money in (revenue, monthly recurring), API spend, profit, scans today, leads delivered, a 14-day leads chart, recent scans, and an activity feed |
+| **Scrapers** | The **Run now** button, the scanner's settings, and the history of every scan with its cost |
+| **Clients** | Add a client, edit their niches, change status (trial / active / paused / cancelled), and send them a portal invite |
+| **Logs** | Everything that happened: scans, imports, emails, errors, sample requests |
+
+### When someone asks for a free sample on the website
+- They see 10 brands on the page straight away.
+- They get an email with the full rows (contacts and first lines).
+- **You get an email:** "New sample request: their@email". Reply within a day.
+
+### When someone agrees to pay
+1. **Admin, then Clients, then Add a client.** Enter their email, plan, and niches. Niches are search words like `candles, skincare, dog treats`, separated by commas.
+2. Take payment. For now that means an invoice (PayPal or Wise) until we set up payments together.
+3. Set their status to **active**.
+4. Click **Invite**. They get a login email from support@daure.in and can then see their leads at daure.in/portal.
+
+### What runs automatically
+| When | What happens | Condition |
+|---|---|---|
+| Every night at 03:00 UTC (08:30 India time) | A scan runs for all active clients' niches | Only if at least one client is **active**, so free credit isn't wasted |
+| Every Monday at 13:00 UTC (18:30 India time) | Each client gets an email with their new leads | Only clients with new leads |
+| When a scan fails twice in a row | You get an alert email | |
+
+### Running a scan by hand
+- **Admin, then Scrapers, then Run now.** Leads appear 2 to 4 minutes later.
+- Each scan costs about $0.20 to $0.40 of Apify's $5 monthly free credit. The credit resets on the 4th of every month.
+- Each scan searches a slightly different version of the niche (for example "candles", then "candles sale", then "handmade candles") so you keep getting new brands.
+
+---
+
+## 5. What we built, step by step (the story)
+
+| # | Step | Plain language | Technical |
+|---|---|---|---|
+| 1 | Research (Phase 0) | Looked at which data people pay for on Apify's store and picked "Shopify brands running Meta ads" | `research/PHASE0_REPORT.md`, store sweep scripts and CSVs |
+| 2 | The scanner | Built a robot that finds advertisers in Facebook's Ad Library, then visits each store to check Shopify, apps and emails | Apify actor `holographic_lighter~dtc-active-advertisers` (TypeScript, Crawlee). It calls the `curious_coder/facebook-ads-library-scraper` actor, then checks `/meta.json` and `/products.json`, fingerprints apps, dedupes in key-value store `dtc-advertisers-seen`. Code: `packages/scrapers/dtc-active-advertisers` |
+| 3 | The database | Made the filing cabinet: clients, leads, scans, payments, logs | Supabase Postgres, `packages/db/migrations/0001_init.sql`. Row-level security means clients can only ever read their own leads; admins read everything |
+| 4 | The website | Landing page, admin dashboard, client portal, legal pages | Next.js 16 app in `apps/web` |
+| 5 | Connecting them | The website starts scans and Apify reports back automatically | `lib/apify.ts` starts runs with a webhook to `/api/webhooks/apify?secret=...`, and `lib/runs.ts` imports results |
+| 6 | Going live | Put the website on the internet | Vercel project `adsignal-leads`, root directory `apps/web`, crons in `apps/web/vercel.json` |
+| 7 | Redesign | Warm off-white and orange look. No gradients, pill buttons, emoji, fake numbers, or em dashes | `apps/web/app/globals.css` design tokens |
+| 8 | Quality fixes | Removed developer and agency emails from leads, made the export only include your own leads, hid secrets in logs, added the cost guard | See PROGRESS.md |
+| 9 | Backup | Uploaded all code to GitHub | `git push`. Your login is remembered by Git Credential Manager |
+| 10 | New name and domain | Renamed AdSignal to Daure and moved to daure.in | Name in env `NEXT_PUBLIC_BRAND_NAME`. Domain added to Vercel via a TXT ownership check at GoDaddy |
+| 11 | Email | Sending from support@daure.in, receiving into Gmail, login emails to anyone | Resend (DKIM and SPF), ImprovMX (MX), Supabase custom SMTP. Details in section 6 |
+
+Everything was tested live:
+- the scan, webhook and import (142 real leads)
+- the sample email
+- the admin alert
+- forwarding to Gmail
+- a full client login from a non-Gmail address (that test account was deleted afterwards)
+
+---
+
+## 6. How the emails work
+
+### 6a. Sending (website to the world)
+
+**Plain:** a website can't post letters by itself, so it hands every email to a courier company, **Resend**. To stop people faking emails, inboxes like Gmail check that the courier is allowed to deliver for daure.in. We proved that by adding special lines at GoDaddy, like a signed permission slip. That's why our emails land in the inbox and not in spam.
+
+**Technical:**
+- **Website emails** (samples, Monday digest, alerts) go through `apps/web/lib/email.ts`. It POSTs to `https://api.resend.com/emails` using `RESEND_API_KEY`, from `EMAIL_FROM = Daure <support@daure.in>`.
+- **Login and invite emails** are sent by Supabase itself, via **custom SMTP**:
+  - host `smtp.resend.com`
+  - port `465`
+  - username `resend`
+  - password: a second Resend key named `supabase-login-emails`
+  - sender `support@daure.in`, name `Daure`
+- **Resend DNS records at GoDaddy:**
+  - `resend._domainkey` TXT is the DKIM signature key.
+  - `send` and `rsend` CNAMEs point to Resend's servers (`*.forge.rmta.net`). They handle the return path and SPF for bounces.
+- **Region:** North Virginia (us-east-1).
+
+### 6b. Receiving (world to your Gmail)
+
+**Plain:** daure.in has no mailbox of its own. Instead, the GoDaddy settings say "mail for daure.in goes to ImprovMX". ImprovMX has one rule, **"anything @daure.in goes to aryanbchhetry28@gmail.com"**. So support@, hello@, aryan@ and anything else all land in your Gmail. It's free.
+
+**Technical:**
+- MX records `@`:
+  - `mx1.improvmx.com` (priority 10)
+  - `mx2.improvmx.com` (priority 20)
+- SPF TXT `@`: `v=spf1 include:spf.improvmx.com ~all`
+- ImprovMX alias `*` (catch-all) goes to aryanbchhetry28@gmail.com.
+
+### 6c. Replying as support@daure.in (optional, later)
+
+Right now, when you reply from Gmail, the reply comes from your Gmail address. To reply *as* support@daure.in:
+
+1. In Resend, create another API key (Sending access).
+2. In Gmail, go to **Settings (gear icon), See all settings, Accounts and Import**.
+3. Next to **Send mail as**, click **Add another email address**.
+4. Enter name `Daure` and email `support@daure.in`. Untick "Treat as an alias". Click **Next Step**.
+5. Enter SMTP server `smtp.resend.com`, port `465`, username `resend`, and the new key as the password. Choose **Secured connection using SSL**.
+6. Gmail emails a confirmation code to support@daure.in. ImprovMX forwards it to your inbox. Enter the code.
+7. When you reply, choose support@daure.in in the **From** dropdown.
+
+---
+
+## 7. Every DNS record on daure.in (at GoDaddy)
+
+**Plain:** DNS is the internet's address book. Each line tells the world where to find something about daure.in. Don't delete these unless you are moving domains.
+
+| Type | Name | Value | Why it's there |
+|---|---|---|---|
+| A | @ | 216.198.79.1 | daure.in opens the website on Vercel |
+| CNAME | www | cname.vercel-dns.com | www.daure.in also reaches Vercel, which redirects it to daure.in |
+| TXT | _vercel | vc-domain-verify=daure.in,... and vc-domain-verify=www.daure.in,... | Proves to Vercel that you own the domain. It moved the domain from your old DAURÉ project |
+| TXT | resend._domainkey | p=MIGf... (long key) | Resend's signature (DKIM), so emails aren't spam |
+| CNAME | send | send.forge.rmta.net | Resend sending (return path and SPF) |
+| CNAME | rsend | rsend.forge.rmta.net | Resend sending |
+| MX | @ | mx1.improvmx.com (10) | Incoming mail goes to ImprovMX |
+| MX | @ | mx2.improvmx.com (20) | Backup for incoming mail |
+| TXT | @ | v=spf1 include:spf.improvmx.com ~all | Allows ImprovMX to forward |
+| TXT | _dmarc | v=DMARC1; p=quarantine; ... | Was already there from GoDaddy. Tells inboxes what to do with fake daure.in mail |
+| NS, SOA, _domainconnect | | GoDaddy's own | Leave alone |
+
+---
+
+## 8. Settings the website uses (Vercel environment variables)
+
+Where to find them: **vercel.com, then project `adsignal-leads`, then Settings, then Environment Variables.** After changing any of them you must **redeploy** (section 11, "Redeploy").
+
+| Name | What it is | Secret? |
+|---|---|---|
+| `NEXT_PUBLIC_SITE_URL` | The website's own address: `https://daure.in` | No |
+| `NEXT_PUBLIC_BRAND_NAME` | The product name shown everywhere: `Daure` | No |
+| `EMAIL_FROM` | Who emails come from: `Daure <support@daure.in>` | No |
+| `CONTACT_EMAIL` | The address shown in the footer and legal pages: `support@daure.in` | No |
+| `ADMIN_EMAIL` | Where alerts and sample notifications go: your Gmail | No |
+| `NEXT_PUBLIC_SUPABASE_URL` | Address of the database | No |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public key for logins in the browser | No (meant to be public) |
+| `SUPABASE_SECRET_KEY` | Full-power database key | **YES** |
+| `APIFY_TOKEN` | Lets the website start scans on your Apify account | **YES** |
+| `APIFY_WEBHOOK_SECRET` | Password Apify uses when reporting back | **YES** |
+| `CRON_SECRET` | Password for the nightly and Monday jobs | **YES** |
+| `RESEND_API_KEY` | Lets the website send email (send-only key `daure-website`) | **YES** |
+| `LLM_PROVIDER` | `template` for now. Set `gemini` plus `GEMINI_API_KEY` for AI-written first lines | No |
+
+The same values for running the site on your own computer are in `apps/web/.env.local`, which is never uploaded.
+
+---
+
+## 9. Keys and passwords
+
+All values are in **`SECRETS.local.md`** in this folder. Rules:
+
+- Never paste that file or its keys into a public place, a chat, or a GitHub upload. It is already excluded from Git.
+- If a key leaks, **rotate** it, meaning make a new one and delete the old one. Section 11 has the steps for each.
+- Account passwords for Vercel, Supabase, GoDaddy and the others are yours and were never seen by Claude. Most of these accounts use "Sign in with Google" or GitHub.
+
+---
+
+## 10. RUNBOOK: switch from daure.in to a new domain and name
+
+Follow these in order, word by word. In the steps, **NEWDOMAIN.com** means your new domain and **NewName** means your new product name. Do it on a quiet day. Expect about 1 hour, plus waiting time for DNS.
+
+### Step 0: before you start
+- Buy the new domain at any registrar (GoDaddy, Namecheap, Cloudflare, Porkbun). That registrar is where you'll add the "DNS records" below.
+- Keep daure.in for at least 3 months after the switch, so old links and emails still work.
+
+### Step 1: put the website on the new domain (Vercel)
+1. Go to **vercel.com**, log in, and open the project **adsignal-leads**.
+2. Click **Settings**, then **Domains** in the left menu.
+3. Click **Add Domain**, type `NEWDOMAIN.com`, and click **Add**. If Vercel asks, choose **Add www.NEWDOMAIN.com and redirect to NEWDOMAIN.com**.
+4. Vercel shows the records it needs, usually:
+   - **A** record, name `@`, value `216.198.79.1` (use exactly what Vercel shows)
+   - **CNAME** record, name `www`, value `cname.vercel-dns.com`
+   - Sometimes a **TXT** record named `_vercel` (only if the domain was used on another Vercel account)
+5. Open your registrar's DNS page for NEWDOMAIN.com. On GoDaddy that's **My Domains, then click the domain, then DNS, then Add New Record**. Add those records exactly and save. If an A record for `@` already exists (a parking page), **edit** it instead of adding a second one.
+6. Back in Vercel, wait until both domains show **Valid Configuration**. This takes 5 to 30 minutes, sometimes longer.
+
+### Step 2: change the website's name and address (Vercel settings)
+1. In the same project, go to **Settings, then Environment Variables**.
+2. For each line below, click the **three dots (...)** next to the variable, then **Edit**, change the value, then **Save**:
+   - `NEXT_PUBLIC_SITE_URL` becomes `https://NEWDOMAIN.com`
+   - `NEXT_PUBLIC_BRAND_NAME` becomes `NewName`
+   - `EMAIL_FROM` becomes `NewName <support@NEWDOMAIN.com>`
+   - `CONTACT_EMAIL` becomes `support@NEWDOMAIN.com`
+3. **Don't redeploy yet.** Do Steps 3 to 5 first, so email works the moment the new version goes live.
+
+### Step 3: sending email from the new domain (Resend)
+1. Go to **resend.com**, log in, click **Domains**, then **Add domain**.
+2. Type `NEWDOMAIN.com`. Open **Advanced options** and set Region to **North Virginia (us-east-1)**. Click **Add domain**.
+3. Click **Manual setup**. Resend shows 3 records: one **TXT** named `resend._domainkey` and two **CNAME**s named `send` and `rsend`. Each one has a **copy** icon.
+4. Add all 3 at your registrar (same DNS page as Step 1). Copy each value with the copy icon. Never retype the long key by hand.
+5. Back in Resend, click **I've already added the records**. Wait until the status says **Verified**.
+6. You can keep using the same API key, because `daure-website` covers "All domains". No change is needed in Vercel for the key.
+
+### Step 4: receiving email on the new domain (ImprovMX)
+1. Go to **app.improvmx.com** and log in.
+2. In the box at the bottom ("Add new domain"), type `NEWDOMAIN.com` and click **Add Domain**.
+3. It creates a `*` alias that forwards to your Gmail. Check it says `aryanbchhetry28@gmail.com`.
+4. At your registrar, add:
+   - **MX**, name `@`, priority `10`, value `mx1.improvmx.com`
+   - **MX**, name `@`, priority `20`, value `mx2.improvmx.com`
+   - **TXT**, name `@`, value `v=spf1 include:spf.improvmx.com ~all`
+   - If the registrar already has MX records (for example its own email), **delete** those first.
+   - If a TXT starting with `v=spf1` already exists, edit it instead of adding a second one. A domain may only have one SPF line.
+5. In ImprovMX, click **Setup** next to the domain. All 3 lines should show a green tick.
+6. On the free plan ImprovMX allows **one** domain. If it refuses, first delete daure.in from ImprovMX (**Settings, then Delete domain**), or pay $9 for one month during the overlap.
+
+### Step 5: logins on the new domain (Supabase)
+1. Go to **supabase.com**, open the project **side-hustle**, then **Authentication** in the left menu.
+2. Click **URL Configuration**.
+   - **Site URL:** replace it with `https://NEWDOMAIN.com`, then click **Save changes**.
+   - Under **Redirect URLs**, click **Add URL**, type `https://NEWDOMAIN.com/**`, and click **Save URLs**. Keep the daure.in one for now.
+3. Click **Emails** in the left menu, then the **SMTP Settings** tab.
+   - **Sender email address:** `support@NEWDOMAIN.com`
+   - **Sender name:** `NewName`
+   - Leave host, port, username and password as they are.
+   - Click **Save changes**.
+
+### Step 6: go live (redeploy)
+1. In Vercel, open the project and click **Deployments**.
+2. On the top (newest) deployment, click the **three dots (...)**, then **Redeploy**, then **Redeploy** again to confirm.
+3. Wait about 2 minutes until it says **Ready**.
+
+### Step 7: send old visitors to the new domain
+1. In Vercel, go to **Settings, then Domains**. Find `daure.in` and click **Edit**.
+2. Change it to **Redirect to Another Domain**, choose `NEWDOMAIN.com`, pick **308 Permanent Redirect**, and save.
+3. Leave daure.in's email records (Resend and ImprovMX) in place for a few months, so replies to old emails still reach you.
+
+### Step 8: test everything (about 10 minutes)
+1. Open `https://NEWDOMAIN.com`. The new name shows in the top left and in the browser tab.
+2. Open `https://www.NEWDOMAIN.com`. It should jump to the version without www.
+3. Open `https://daure.in`. It should jump to NEWDOMAIN.com.
+4. Go to `https://NEWDOMAIN.com/login`, request a link for your Gmail, and click it. You reach the admin.
+5. On the home page, request a free sample with your Gmail. You get the leads email from support@NEWDOMAIN.com and a "New sample request" email.
+6. From any other email account, send a message to `test@NEWDOMAIN.com`. It arrives in your Gmail.
+7. In Admin, go to **Scrapers, then Run now**. After about 4 minutes, Logs shows "Imported ...". This proves Apify can reach the new address.
+8. Check the footer and the Terms and Privacy pages show the new name and support@NEWDOMAIN.com.
+
+### What does NOT need changing
+- **Apify:** the website gives Apify its address on every scan, so the new domain is picked up automatically.
+- **The scheduled jobs:** Vercel runs them inside the project, whatever the domain.
+- **The database, leads and clients:** untouched.
+- **GitHub and the code:** nothing to change. The name and domain come from the settings in Step 2.
+- **Optional:** the favicon (`apps/web/app/icon.svg`) is three bars with no letters, so it works with any name.
+
+---
+
+## 11. Small runbooks
+
+### Redeploy (after changing a setting)
+1. Go to **vercel.com, open adsignal-leads, then Deployments**.
+2. On the newest deployment, click **...**, then **Redeploy**, then **Redeploy**.
+
+### A login email doesn't arrive
+1. Check Gmail's spam folder.
+2. In Supabase, go to **Authentication, then Emails, then SMTP Settings**. "Enable custom SMTP" must be on.
+3. In Resend, open **Logs** to see whether the email was sent or rejected.
+4. Wait 60 seconds between requests. Supabase blocks repeated requests to the same address within a minute.
+
+### Website emails stop (samples or Monday digests)
+1. In Admin, open **Logs** and look for "Resend 4xx" errors.
+2. If Resend says the key is invalid:
+   - Go to **resend.com, then API keys, then Create API key**, with Sending access.
+   - Paste the new key into Vercel's `RESEND_API_KEY`.
+   - Redeploy.
+
+### Rotate a leaked key
+| Key | Where to make a new one | Where to paste it |
+|---|---|---|
+| Resend (website) | resend.com, then API keys, then Create (Sending access). Delete the old one | Vercel `RESEND_API_KEY`, then redeploy |
+| Resend (Supabase logins) | Same, a separate key | Supabase, then Authentication, then Emails, then SMTP Settings, then Password |
+| Apify token | apify.com, then Settings, then API & Integrations | Vercel `APIFY_TOKEN`, then redeploy |
+| Supabase secret key | Supabase, then Project Settings, then API Keys, then create a new secret key, then delete the old one | Vercel `SUPABASE_SECRET_KEY`, then redeploy |
+| Webhook or cron secret | Make up any long random text (40+ characters) | Vercel `APIFY_WEBHOOK_SECRET` or `CRON_SECRET`, then redeploy |
+
+### Out of Apify credit
+- Free credit is $5 per month and resets on the 4th.
+- Until then, scans fail with a credit error (Logs shows it, and you get an alert email).
+- Either wait, or add a paid plan on apify.com (ask yourself first whether clients cover it).
+
+### Scans keep failing
+1. Check Admin, then Logs.
+2. Open the run on apify.com, then **Runs**, and read its log.
+3. The source actor (`curious_coder/facebook-ads-library-scraper`) sometimes breaks when Facebook changes its pages. Usually it's fixed by its author within days.
+
+---
+
+## 12. Costs right now
+
+| Item | Cost |
+|---|---|
+| Vercel (Hobby) | Free |
+| Supabase (Free) | Free. Pauses after 7 days with zero activity; scans and logins count as activity |
+| Apify | $5 per month free credit. About $0.20 to $0.40 per scan |
+| Resend | Free up to 3,000 emails per month |
+| ImprovMX | Free (1 domain) |
+| daure.in | Your existing GoDaddy renewal |
+| GitHub | Free |
+
+---
+
+## 13. Still to do
+1. **Payments:** a step-by-step session together. Until then, invoice by PayPal or Wise and mark the client "active".
+2. **Get the first clients.** See `OUTREACH.md` once it exists.
+3. **Optional:** a Gemini key for AI-written first lines (section 8).
+4. **Optional:** reply as support@daure.in from Gmail (section 6c).

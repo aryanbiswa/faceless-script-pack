@@ -13,3 +13,5 @@ next-env.d.ts
 .vercel
 .env*
 !.env.example
+# Personal keys and passwords document (generated locally, never uploaded)
+SECRETS*.md
