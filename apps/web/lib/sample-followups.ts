@@ -6,6 +6,7 @@ import { logJob } from './log';
 import { siteUrl } from './runs';
 import { getSettings, type OutreachSettings } from './outreach';
 import { checkInbox, loadMailbox } from './mailbox';
+import { PLANS } from './plans';
 
 // People who asked for 10 free leads on the website opted in, so their follow-ups go out from support@daure.in
 // through Resend (with a one-click unsubscribe). The sequence stops on a reply, an unsubscribe, or becoming a client.
@@ -49,9 +50,8 @@ export async function draftSampleFollowup(db: SupabaseClient, r: any, n: number,
     body = [
       `Did the ${r.lead_count || 10} ${niche} brands help? Each one is a Shopify store running Meta ads right now, with a contact and a first line you can send.`,
       '',
-      'I can send you a fresh list like that every Monday:',
-      '- Starter, $49 a month: 1 niche, up to 250 leads a month',
-      '- Pro, $129 a month: up to 3 niches, up to 1,000 leads a month, with a personalised first line on every lead',
+      'I can send you a fresh list like that, every brand with a contact email:',
+      ...PLANS.map((p) => `- ${p.name}, $${p.price} a month: ${p.summary}`),
       '',
       'Want me to set you up? Just reply with the plan and your niche.',
     ].join('\n');

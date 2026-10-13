@@ -3,6 +3,7 @@ import { PageHead } from '@/components/shell';
 import SubmitButton from '@/components/submit-button';
 import { IconMail, IconUsers } from '@/components/icons';
 import { requireAdmin } from '@/lib/auth';
+import { PLANS } from '@/lib/plans';
 import { formatDay } from '@/lib/format';
 import { getSettings } from '@/lib/outreach';
 import { draftSampleFollowup } from '@/lib/sample-followups';
@@ -157,8 +158,7 @@ function MakeClient({ id }: { id: string }) {
     <form action={makeSampleClient} className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
       <input type="hidden" name="id" value={id} />
       <select name="plan" defaultValue="starter" aria-label="Plan" style={{ height: 30, width: 'auto' }}>
-        <option value="starter">Starter $49</option>
-        <option value="pro">Pro $129</option>
+        {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name} ${p.price}</option>)}
       </select>
       <SubmitButton className="sm" pending="Adding..."><IconUsers />Make client</SubmitButton>
     </form>

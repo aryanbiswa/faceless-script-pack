@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
 
   if (name.startsWith('subscription_') && name !== 'subscription_payment_success' && clientId) {
     const variant = String(attrs.variant_id ?? '');
-    const plan = variant && variant === process.env.LEMON_VARIANT_PRO_ID ? 'pro' : variant && variant === process.env.LEMON_VARIANT_STARTER_ID ? 'starter' : undefined;
+    const plan = variant && variant === process.env.LEMON_VARIANT_AGENCY_ID ? 'agency' : variant && variant === process.env.LEMON_VARIANT_PRO_ID ? 'pro' : variant && variant === process.env.LEMON_VARIANT_STARTER_ID ? 'starter' : undefined;
     const status = STATUS_MAP[String(attrs.status)] ?? undefined;
     const update: Record<string, unknown> = { lemon_subscription_id: String(event.data?.id ?? ''), lemon_customer_id: String(attrs.customer_id ?? '') };
     if (plan) update.plan = plan;

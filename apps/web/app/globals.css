@@ -232,13 +232,21 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; font-size: 13px; }
 .step h3 { font-size: 15px; margin: 12px 0 6px; }
 .step p { color: var(--text-2); margin: 0; }
-.plans { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 28px; max-width: 760px; }
+.plans { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); margin-top: 28px; }
 .plan { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
 .plan .price { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
 .plan .price small { font-size: 14px; font-weight: 500; color: var(--muted); }
 .plan ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; color: var(--text-2); }
 .plan li { display: flex; gap: 8px; }
 .plan li svg { width: 16px; height: 16px; color: var(--green); flex: none; margin-top: 2px; }
+.plan.featured { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.plan .plan-who { margin: 0; color: var(--text-2); font-size: 14px; }
+.plan .btn { margin-top: auto; justify-content: center; }
+.every-plan { margin-top: 16px; padding: 22px; }
+.every-plan h3 { margin: 0 0 12px; font-size: 15px; }
+.every-plan ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px 24px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); color: var(--text-2); }
+.every-plan li { display: flex; gap: 8px; }
+.every-plan li svg { width: 16px; height: 16px; color: var(--green); flex: none; margin-top: 2px; }
 .faq { display: grid; gap: 10px; margin-top: 24px; max-width: 760px; }
 section[id] { scroll-margin-top: 72px; }
 .faq details { padding: 14px 16px; }

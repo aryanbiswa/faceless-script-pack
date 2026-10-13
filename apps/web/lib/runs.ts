@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateOpener } from '@shp/enrichment';
 import { getDatasetItems, getRun, startActorRun } from './apify';
 import { logJob } from './log';
+import { planOf } from './plans';
+import { fillMissingEmails } from './store-emails';
 
 export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
@@ -92,6 +94,9 @@ export async function ingestRun(db: SupabaseClient, apifyRunId: string) {
     .select('id, dedup_key, raw');
   if (poolErr) throw new Error(`Pool insert failed: ${poolErr.message}`);
 
+  // 1b) Look up emails the scanner missed (store policy pages) before any client sees these brands.
+  await fillMissingEmails(db, { budgetMs: 120_000, limit: 300 });
+
   // 2) Upgrade openers with the LLM for new leads (capped per run to bound cost and time).
   const openers = new Map<string, string>();
   for (const i of items) openers.set(lc(i.domain || i.website || i.brand), i.opener ?? '');
@@ -110,15 +115,44 @@ export async function ingestRun(db: SupabaseClient, apifyRunId: string) {
     }
   }
 
-  // 3) Copy into every active client whose niche matches.
-  const { data: clients } = await db.from('clients').select('id, niche_config').in('status', ACTIVE);
+  // 3) Copy into every active client whose niche matches, using the pool copy (it now has the email and the LLM
+  // first line). Each plan has a monthly limit; only leads with an email count toward it, and those go first.
+  const keys = [...new Set(items.map((i) => lc(i.domain || i.website || i.brand)))];
+  const pool = new Map<string, any>();
+  for (let k = 0; k < keys.length; k += 200) {
+    const { data } = await db.from('leads').select('dedup_key, email, raw, personalized_opener').is('client_id', null).in('dedup_key', keys.slice(k, k + 200));
+    for (const r of data ?? []) pool.set(r.dedup_key, r);
+  }
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+  const { data: clients } = await db.from('clients').select('id, plan, niche_config').in('status', ACTIVE);
   let delivered = 0;
   for (const c of clients ?? []) {
-    const rows = items.filter((i) => clientMatches(c.niche_config, i)).map((i) => toLeadRow(i, runId, c.id, openers.get(lc(i.domain || i.website || i.brand)) ?? i.opener ?? ''));
+    const plan = planOf(c.plan);
+    const matching = items.filter((i) => clientMatches(c.niche_config, i));
+    if (!matching.length) continue;
+    const { data: have } = await db.from('leads').select('dedup_key').eq('client_id', c.id).in('dedup_key', matching.map((i) => lc(i.domain || i.website || i.brand)));
+    const already = new Set((have ?? []).map((r) => r.dedup_key));
+    const { count: used } = await db.from('leads').select('id', { count: 'exact', head: true }).eq('client_id', c.id).not('email', 'is', null).gte('created_at', monthStart);
+    let room = Math.max(0, plan.leadsPerMonth - (used ?? 0));
+
+    const fresh = matching.map((i) => {
+      const key = lc(i.domain || i.website || i.brand);
+      const p = pool.get(key);
+      const item = p ? { ...i, ...(p.raw ?? {}) } : i;
+      const opener = plan.aiFirstLine ? p?.personalized_opener || item.opener || '' : item.opener || p?.personalized_opener || '';
+      return { key, row: toLeadRow({ ...item, primaryEmail: p?.email ?? item.primaryEmail ?? null }, runId, c.id, opener) };
+    }).filter((x) => !already.has(x.key));
+    fresh.sort((x, y) => Number(!!y.row.email) - Number(!!x.row.email));
+    const rows = [];
+    for (const f of fresh) {
+      if (f.row.email) { if (room <= 0) continue; room--; }
+      rows.push(f.row);
+    }
     if (!rows.length) continue;
     const { data: ins, error } = await db.from('leads').upsert(rows, { onConflict: 'client_id,dedup_key', ignoreDuplicates: true }).select('id');
     if (error) await logJob(db, 'ingest', `Client ${c.id} insert failed: ${error.message}`, 'error', runId ?? undefined);
     delivered += ins?.length ?? 0;
+    if (room <= 0) await logJob(db, 'ingest', `Client ${c.id} reached the ${plan.name} limit of ${plan.leadsPerMonth} leads this month`, 'warn', runId ?? undefined);
   }
 
   await db.from('scrape_runs').update({

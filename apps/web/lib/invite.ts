@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { planOf } from './plans';
 import { emailButton, esc, sendEmail } from './email';
 import { BRAND } from './brand';
 import { logJob } from './log';
@@ -35,7 +36,7 @@ export async function sendPortalInvite(db: SupabaseClient, rawEmail: string): Pr
  */
 export async function createClientAndInvite(db: SupabaseClient, c: { email: string; name?: string | null; company?: string | null; plan: string; niche?: string | null; notes: string }) {
   const email = c.email.trim().toLowerCase();
-  const plan = c.plan === 'pro' ? 'pro' : 'starter';
+  const plan = planOf(c.plan).id;
   const keywords = c.niche ? [c.niche.trim().toLowerCase()] : [];
   const { data: existing } = await db.from('clients').select('id, niche_config').eq('email', email).maybeSingle();
   const row = { email, name: c.name ?? '', company: c.company ?? '', plan, niche_config: { keywords: existing ? [...new Set([...(existing.niche_config?.keywords ?? []), ...keywords])] : keywords }, notes: c.notes };

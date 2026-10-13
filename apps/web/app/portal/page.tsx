@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { PageHead } from '@/components/shell';
 import { IconDownload, IconExternal, IconSearch } from '@/components/icons';
 import { requireClient } from '@/lib/auth';
+import { planOf } from '@/lib/plans';
 import { SIGNAL_CLASS, SIGNAL_LABEL, formatDay, tidyOpener } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -45,7 +46,7 @@ export default async function PortalLeads({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHead title="Your leads" sub={`Niches: ${niches.join(', ') || 'all'}. New leads arrive every night and are emailed on Mondays.`}>
+      <PageHead title="Your leads" sub={`Niches: ${niches.join(', ') || 'all'}. New leads arrive every night and are emailed ${planOf(client.plan).daily ? 'every morning' : 'on Mondays'}.`}>
         <a className="btn" href={`/api/leads/export?${params({})}`}><IconDownload />Export CSV</a>
       </PageHead>
 
@@ -53,7 +54,7 @@ export default async function PortalLeads({ searchParams }: { searchParams: Prom
         <div className="card kpi"><div className="label">Total leads</div><div className="value">{total ?? 0}</div></div>
         <div className="card kpi"><div className="label">New this week</div><div className="value">{newCount ?? 0}</div></div>
         <div className="card kpi"><div className="label">With an email</div><div className="value">{withEmail ?? 0}</div></div>
-        <div className="card kpi"><div className="label">Plan</div><div className="value" style={{ fontSize: 20 }}>{client.plan === 'pro' ? 'Pro' : 'Starter'}</div></div>
+        <div className="card kpi"><div className="label">Plan</div><div className="value" style={{ fontSize: 20 }}>{planOf(client.plan).name}</div></div>
       </div>
 
       <div className="card">

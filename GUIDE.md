@@ -19,7 +19,15 @@ Daure sells a weekly list of **Shopify stores that are paying for Facebook and I
 
 **Who buys it:** marketing agencies and freelancers who sell services to online stores. A store paying for ads has money to spend, and a missing tool tells the agency exactly what to pitch.
 
-**Price:** $49 a month (Starter) or $129 a month (Pro).
+**Price:** three plans, all set in `apps/web/lib/plans.ts` (change them there and the website, portal, admin and emails all update):
+
+| Plan | Price | Niches | Leads a month | Delivery | First line |
+|---|---|---|---|---|---|
+| Starter | $49 | 1 | up to 250 | Monday email | ready-made template |
+| Pro | $129 | 3 | up to 1,000 | Monday email | written per brand by AI |
+| Agency | $299 | 10 | up to 3,000 | email every morning | written per brand by AI, plus new niches within 48 hours and priority support |
+
+Only leads with an email count toward the monthly number, and those are delivered first. When a client reaches their limit, the Logs page shows a warning.
 
 **Where it lives:** https://daure.in
 
@@ -74,7 +82,7 @@ Think of the business as a small shop:
 2. When a scan runs, the website asks **Apify** to search Facebook's public ad library for stores in each client's niche.
 3. Apify checks each store: is it Shopify, which apps does it use, and does it publish a contact email.
 4. When Apify finishes, it **calls the website back** (this is called a webhook). The website saves the new leads in **Supabase** and copies the right ones to each client.
-5. Every **Monday**, the website emails each client their new leads through **Resend**.
+5. Every **Monday**, the website emails each client their new leads through **Resend**. Agency clients get this email every morning.
 6. When anyone writes to **support@daure.in** (or any@daure.in), **ImprovMX** forwards it to your Gmail.
 
 ---
@@ -107,7 +115,7 @@ Think of the business as a small shop:
   3. Which niches do your clients sell in?
   4. A short last email.
 - They stop by themselves when the person replies (if your sending email is connected in Outreach), clicks **Unsubscribe**, or becomes a client. You can also click **Stop**, **Send next now** or **Restart follow-ups**. Change the timing in **Samples, then Follow-up settings**.
-- **When they want to buy:** pick **Starter** or **Pro** next to their name and click **Make client**. They're added to Clients as "trial" and get their login email straight away. When they've paid, set them to **active** on Clients.
+- **When they want to buy:** pick **Starter**, **Pro** or **Agency** next to their name and click **Make client**. They're added to Clients as "trial" and get their login email straight away. When they've paid, set them to **active** on Clients.
 
 ### When someone agrees to pay
 1. **Admin, then Clients, then Add a client.** Enter their email, plan, and niches. Niches are search words like `candles, skincare, dog treats`, separated by commas.
@@ -119,7 +127,7 @@ Think of the business as a small shop:
 | When | What happens | Condition |
 |---|---|---|
 | Every night at 03:00 UTC (08:30 India time) | A scan runs for all active clients' niches | Only if at least one client is **active**, so free credit isn't wasted |
-| Every Monday at 13:00 UTC (18:30 India time) | Each client gets an email with their new leads | Only clients with new leads |
+| Every day at 13:00 UTC (18:30 India time) | Mondays: every client gets an email with their new leads. Other days: only Agency clients | Only clients with new leads |
 | Every day at 14:00 UTC (19:30 India time) | Follow-ups to people who asked for a free sample | Only those due (every 2 days, up to 4) |
 | When a scan fails twice in a row | You get an alert email | |
 

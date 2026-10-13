@@ -3,6 +3,7 @@ import { SiteFooter, SiteHeader } from '@/components/site';
 import { IconCheck, IconGap, IconMegaphone, IconPen, IconStore } from '@/components/icons';
 import { createAdminClient, isConfigured } from '@/lib/supabase';
 import { formatDay, maskEmail } from '@/lib/format';
+import { EVERY_PLAN, PLANS, perLead } from '@/lib/plans';
 
 export const revalidate = 3600;
 
@@ -102,9 +103,9 @@ export default async function Home() {
           <div className="container">
             <h2 className="title">How it works</h2>
             <div className="steps">
-              <div className="card step"><h3>Tell us your niches</h3><p>Pick up to three, such as skincare, candles or pet supplies.</p></div>
+              <div className="card step"><h3>Tell us your niches</h3><p>Such as skincare, candles or pet supplies. One on Starter, up to three on Pro, up to ten on Agency.</p></div>
               <div className="card step"><h3>We scan every night</h3><p>Advertisers come from the Meta Ad Library and every store is checked. A brand you already received is never sent again.</p></div>
-              <div className="card step"><h3>Your list arrives Monday</h3><p>An email with the top leads, plus a portal where you can search and download everything as CSV.</p></div>
+              <div className="card step"><h3>Your list arrives Monday</h3><p>An email with the top leads (every morning on Agency), plus a portal where you can search and download everything as CSV.</p></div>
             </div>
           </div>
         </section>
@@ -112,28 +113,24 @@ export default async function Home() {
         <section className="section" id="pricing">
           <div className="container">
             <h2 className="title">Pricing</h2>
-            <p className="intro">Billed monthly in USD. Cancel anytime.</p>
+            <p className="intro">Billed monthly in USD. Try 10 free leads first and cancel any time.</p>
             <div className="plans">
-              <div className="card plan">
-                <div><h3>Starter</h3><div className="price">$49 <small>/ month</small></div></div>
-                <ul>
-                  <li><IconCheck />1 niche</li>
-                  <li><IconCheck />Up to 250 leads per month</li>
-                  <li><IconCheck />Monday email with CSV</li>
-                  <li><IconCheck />Client portal with search and export</li>
-                </ul>
-                <a className="btn secondary" href="#sample">Start with 10 free leads</a>
-              </div>
-              <div className="card plan">
-                <div><h3>Pro</h3><div className="price">$129 <small>/ month</small></div></div>
-                <ul>
-                  <li><IconCheck />Up to 3 niches</li>
-                  <li><IconCheck />Up to 1,000 leads per month</li>
-                  <li><IconCheck />Personalized first line on every lead</li>
-                  <li><IconCheck />Everything in Starter</li>
-                </ul>
-                <a className="btn" href="#sample">Start with 10 free leads</a>
-              </div>
+              {PLANS.map((p) => (
+                <div key={p.id} className={`card plan${p.popular ? ' featured' : ''}`}>
+                  <div>
+                    <div className="row" style={{ gap: 8 }}><h3>{p.name}</h3>{p.popular && <span className="tag">Most popular</span>}</div>
+                    <div className="price">${p.price} <small>/ month</small></div>
+                    <div className="small muted">{perLead(p)} at the full {p.leadsPerMonth.toLocaleString('en-US')}</div>
+                  </div>
+                  <p className="plan-who">{p.who}</p>
+                  <ul>{p.items.map((i) => <li key={i}><IconCheck />{i}</li>)}</ul>
+                  <a className={`btn${p.popular ? '' : ' secondary'}`} href="#sample">Start with 10 free leads</a>
+                </div>
+              ))}
+            </div>
+            <div className="card every-plan">
+              <h3>Every plan includes</h3>
+              <ul>{EVERY_PLAN.map((i) => <li key={i}><IconCheck />{i}</li>)}</ul>
             </div>
           </div>
         </section>
@@ -155,7 +152,8 @@ export default async function Home() {
               <details className="card"><summary>Where does the data come from?</summary><p>From Meta&apos;s public Ad Library and the public pages of each store. We don&apos;t log into anyone&apos;s account or buy data.</p></details>
               <details className="card"><summary>How fresh is it?</summary><p>Stores are scanned every night. Every lead shows the launch date of the brand&apos;s most recent ad, so you can prioritize the newest activity.</p></details>
               <details className="card"><summary>Will I get the same brand twice?</summary><p>No. Once a brand is in your list, it is never sent to you again.</p></details>
-              <details className="card"><summary>What if a lead has no email?</summary><p>Some stores only offer a contact form. Those leads still include the store link and Instagram account. In recent scans, a little over half of stores published an email address.</p></details>
+              <details className="card"><summary>Does every lead have an email?</summary><p>Almost all do. We read each store&apos;s contact and policy pages, and in recent scans 97% of brands had a contact email. The few without one come with their Instagram or contact form instead, and they don&apos;t count toward your monthly number.</p></details>
+              <details className="card"><summary>Which plan should I pick?</summary><p>Starter if you want to test one niche. Pro if you prospect every week in a few niches. Agency if you have a team sending outreach daily and want to reach brands the morning after they launch ads. You can switch any time.</p></details>
               <details className="card"><summary>Am I allowed to email these brands?</summary><p>These are business contacts. You are responsible for following CAN-SPAM and any other law that applies to your outreach, including honoring unsubscribe requests.</p></details>
               <details className="card"><summary>Can I cancel?</summary><p>Yes, anytime. Your access runs until the end of the period you paid for. See the <a href="/refunds">refund policy</a>.</p></details>
             </div>

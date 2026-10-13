@@ -3,6 +3,7 @@ import { PageHead } from '@/components/shell';
 import { IconClock, IconList, IconRadar, IconUsers } from '@/components/icons';
 import { getMonthlyUsageUsd } from '@/lib/apify';
 import { requireAdmin } from '@/lib/auth';
+import { planOf } from '@/lib/plans';
 import { formatDateTime, money } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +35,7 @@ export default async function AdminOverview() {
   const spendMonth = accountSpend ?? (spend.data ?? []).reduce((s, r: any) => s + Number(r.cost_usd ?? 0), 0);
   const allClients = clients.data ?? [];
   const active = allClients.filter((c: any) => c.status === 'active');
-  const mrr = active.reduce((s: number, c: any) => s + (c.plan === 'pro' ? 129 : 49), 0);
+  const mrr = active.reduce((s: number, c: any) => s + planOf(c.plan).price, 0);
   const byStatus = ['active', 'trial', 'paused', 'cancelled'].map((s) => ({ s, n: allClients.filter((c: any) => c.status === s).length }));
   const statusColor: Record<string, string> = { active: 'var(--green)', trial: 'var(--accent)', paused: 'var(--blue)', cancelled: 'var(--border-strong)' };
 

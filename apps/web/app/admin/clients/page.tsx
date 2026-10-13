@@ -3,6 +3,7 @@ import { PageHead } from '@/components/shell';
 import SubmitButton from '@/components/submit-button';
 import { IconMail } from '@/components/icons';
 import { requireAdmin } from '@/lib/auth';
+import { PLANS, planLabel } from '@/lib/plans';
 import { logJob } from '@/lib/log';
 import { sendPortalInvite } from '@/lib/invite';
 
@@ -70,7 +71,7 @@ export default async function ClientsPage() {
                 {(clients ?? []).map((c: any) => (
                   <tr key={c.id}>
                     <td><div className="cell-title">{c.company || c.name || c.email}</div><div className="cell-sub">{c.email}</div></td>
-                    <td className="text-2">{c.plan === 'pro' ? 'Pro, $129' : 'Starter, $49'}</td>
+                    <td className="text-2">{planLabel(c.plan)}</td>
                     <td><span className={`status ${STATUS_CLASS[c.status] ?? 'idle'}`}>{c.status}</span></td>
                     <td className="text-2">{(c.niche_config?.keywords ?? []).join(', ') || 'All niches'}</td>
                     <td className="num">{leadCount.get(c.id) ?? 0}</td>
@@ -126,8 +127,7 @@ function ClientForm({ action, client }: { action: (fd: FormData) => Promise<void
         <div>
           <label className="field">Plan</label>
           <select name="plan" defaultValue={client?.plan ?? 'starter'}>
-            <option value="starter">Starter ($49)</option>
-            <option value="pro">Pro ($129)</option>
+            {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name} (${p.price})</option>)}
           </select>
         </div>
         <div><label className="field">Niche keywords, comma separated</label><input name="keywords" defaultValue={(client?.niche_config?.keywords ?? []).join(', ')} placeholder="skincare, candles" /></div>

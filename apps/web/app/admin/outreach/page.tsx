@@ -3,6 +3,7 @@ import { PageHead } from '@/components/shell';
 import SubmitButton from '@/components/submit-button';
 import { IconExternal, IconMail, IconPlay, IconRefresh, IconSearch, IconUsers } from '@/components/icons';
 import { requireAdmin } from '@/lib/auth';
+import { PLANS } from '@/lib/plans';
 import { getRun } from '@/lib/apify';
 import { ingestRun } from '@/lib/runs';
 import { logJob } from '@/lib/log';
@@ -193,8 +194,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
                   <input type="hidden" name="id" value={p.id} />
                   <input type="hidden" name="niche" value={p.pitch_niche ?? ''} />
                   <select name="plan" defaultValue="starter" aria-label="Plan" style={{ height: 30, width: 'auto' }}>
-                    <option value="starter">Starter $49</option>
-                    <option value="pro">Pro $129</option>
+                    {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name} ${p.price}</option>)}
                   </select>
                   <SubmitButton className="secondary sm" pending="Adding..."><IconUsers />Make client</SubmitButton>
                 </form>
