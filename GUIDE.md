@@ -91,6 +91,7 @@ Think of the business as a small shop:
 | Page | What it's for |
 |---|---|
 | **Overview** | Money in (revenue, monthly recurring), API spend, profit, scans today, leads delivered, a 14-day leads chart, recent scans, and an activity feed |
+| **Samples** | Everyone who asked for 10 free leads: was the email delivered, follow-ups sent and the next one (with a preview), replies, and a one-click **Make client** with the plan |
 | **Outreach** | Finding YOUR clients: agencies found for you, an email written for each, select and send from your Gmail, follow-ups, and replies (section 14) |
 | **Scrapers** | The **Run now** button, the scanner's settings, and the history of every scan with its cost |
 | **Clients** | Add a client, edit their niches, change status (trial / active / paused / cancelled), and send them a portal invite |
@@ -98,8 +99,15 @@ Think of the business as a small shop:
 
 ### When someone asks for a free sample on the website
 - They see 10 brands on the page straight away.
-- They get an email with the full rows (contacts and first lines).
-- **You get an email:** "New sample request: their@email". Reply within a day.
+- They get an email from support@daure.in with the full rows (contacts and first lines). **Admin, then Samples** shows "Sent" with the date, or the error if it failed (then click **Send the 10 leads**).
+- **You get an email:** "New sample request: their@email".
+- **Follow-ups happen on their own:** every 2 days, 4 emails in total, sent at 14:00 UTC from "Aryan from Daure" (support@daure.in):
+  1. Did the leads help, plus both plans and prices.
+  2. Three more real brands from their niche that weren't in the sample.
+  3. Which niches do your clients sell in?
+  4. A short last email.
+- They stop by themselves when the person replies (if your sending email is connected in Outreach), clicks **Unsubscribe**, or becomes a client. You can also click **Stop**, **Send next now** or **Restart follow-ups**. Change the timing in **Samples, then Follow-up settings**.
+- **When they want to buy:** pick **Starter** or **Pro** next to their name and click **Make client**. They're added to Clients as "trial" and get their login email straight away. When they've paid, set them to **active** on Clients.
 
 ### When someone agrees to pay
 1. **Admin, then Clients, then Add a client.** Enter their email, plan, and niches. Niches are search words like `candles, skincare, dog treats`, separated by commas.
@@ -112,6 +120,7 @@ Think of the business as a small shop:
 |---|---|---|
 | Every night at 03:00 UTC (08:30 India time) | A scan runs for all active clients' niches | Only if at least one client is **active**, so free credit isn't wasted |
 | Every Monday at 13:00 UTC (18:30 India time) | Each client gets an email with their new leads | Only clients with new leads |
+| Every day at 14:00 UTC (19:30 India time) | Follow-ups to people who asked for a free sample | Only those due (every 2 days, up to 4) |
 | When a scan fails twice in a row | You get an alert email | |
 
 ### Running a scan by hand

@@ -186,6 +186,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .prospect.done { opacity: 0.75; }
 @media (max-width: 600px) { .prospect-body { padding-left: 16px; } }
 .reply { margin: 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; color: var(--text); white-space: pre-wrap; }
+.preview-mail { margin: 6px 0 0; padding: 10px 12px; max-width: 520px; white-space: pre-wrap; font-family: inherit; font-size: 12.5px; line-height: 1.5; color: var(--text-2); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .steps-list { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--text-2); }
 
 /* ---------- Bar chart ---------- */

@@ -155,26 +155,30 @@ export async function checkInbox(db: SupabaseClient): Promise<{ ok: boolean; rep
   if (!box) return { ok: false, replies: 0, bounces: 0, error: 'No email connected yet.' };
   const { data: waiting } = await db.from('prospects').select('id, domain, email, other_emails, status, sent_at, last_message_id').in('status', ['sent', 'followed_up']);
   const { data: settings } = await db.from('outreach_settings').select('last_inbox_check').eq('id', 1).maybeSingle();
-  if (!waiting?.length) {
+  // People who asked for free samples (their follow-ups come from support@daure.in, which forwards replies here).
+  const { data: samples } = await db.from('sample_requests').select('id, email, status, created_at').in('status', ['following_up', 'done']);
+  const sampleByEmail = new Map<string, any>();
+  for (const r of samples ?? []) sampleByEmail.set(String(r.email).toLowerCase(), r);
+  if (!waiting?.length && !sampleByEmail.size) {
     await db.from('outreach_settings').update({ last_inbox_check: new Date().toISOString() }).eq('id', 1);
     return { ok: true, replies: 0, bounces: 0 };
   }
 
   const byEmail = new Map<string, any>();
   const byDomain = new Map<string, any>();
-  for (const p of waiting) {
+  for (const p of waiting ?? []) {
     for (const e of [p.email, ...(p.other_emails ?? [])]) if (e) byEmail.set(String(e).toLowerCase(), p);
     byDomain.set(p.domain, p);
   }
-  const { data: msgs } = await db.from('outreach_messages').select('prospect_id, message_id').in('prospect_id', waiting.map((p) => p.id)).not('message_id', 'is', null);
+  const { data: msgs } = await db.from('outreach_messages').select('prospect_id, message_id').in('prospect_id', (waiting ?? []).map((p) => p.id)).not('message_id', 'is', null);
   const byMessageId = new Map<string, any>();
   for (const m of msgs ?? []) {
-    const p = waiting.find((w) => w.id === m.prospect_id);
+    const p = (waiting ?? []).find((w) => w.id === m.prospect_id);
     if (p && m.message_id) byMessageId.set(m.message_id, p);
   }
 
   // Look back to 1 day before the last check (IMAP dates are whole days), at most 21 days.
-  const oldestSent = waiting.reduce((min, p) => (p.sent_at && p.sent_at < min ? p.sent_at : min), new Date().toISOString());
+  const oldestSent = [...(waiting ?? []).map((p) => p.sent_at), ...(samples ?? []).map((r) => r.created_at)].reduce((min: string, t: string | null) => (t && t < min ? t : min), new Date().toISOString());
   const last = settings?.last_inbox_check ? Date.parse(settings.last_inbox_check) - 86_400_000 : Date.parse(oldestSent);
   const since = new Date(Math.max(last, Date.now() - 21 * 86_400_000, Date.parse(oldestSent) - 86_400_000));
 
@@ -200,7 +204,7 @@ export async function checkInbox(db: SupabaseClient): Promise<{ ok: boolean; rep
           if (BOUNCE_FROM.test(from)) {
             const full = await client.fetchOne(String(msg.uid), { source: true }, { uid: true });
             const src = full && full.source ? full.source.toString('utf8').toLowerCase() : '';
-            for (const p of waiting) {
+            for (const p of waiting ?? []) {
               if (p.status === 'bounced' || !p.email || !p.sent_at || when < p.sent_at) continue;
               if (src.includes(String(p.email).toLowerCase())) {
                 await db.from('prospects').update({ status: 'bounced', skip_reason: 'Email bounced', updated_at: new Date().toISOString() }).eq('id', p.id);
@@ -216,7 +220,10 @@ export async function checkInbox(db: SupabaseClient): Promise<{ ok: boolean; rep
             (msg.envelope?.inReplyTo && byMessageId.get(msg.envelope.inReplyTo)) ||
             byEmail.get(from) ||
             (!WEBMAIL.has(fromDomain) ? byDomain.get(fromDomain) ?? byDomain.get(fromDomain.split('.').slice(-2).join('.')) : undefined);
-          if (!p || !['sent', 'followed_up'].includes(p.status) || !p.sent_at || when < p.sent_at) continue;
+          const prospectHit = p && ['sent', 'followed_up'].includes(p.status) && p.sent_at && when >= p.sent_at;
+          const sr = sampleByEmail.get(from);
+          const sampleHit = sr && ['following_up', 'done'].includes(sr.status) && when >= sr.created_at;
+          if (!prospectHit && !sampleHit) continue;
 
           const full = await client.fetchOne(String(msg.uid), { source: true }, { uid: true });
           if (!full || !full.source) continue;
@@ -225,6 +232,13 @@ export async function checkInbox(db: SupabaseClient): Promise<{ ok: boolean; rep
           if ((autoHeader && autoHeader !== 'no') || AUTO_REPLY.test(parsed.subject ?? '')) continue;
           const text = freshText(parsed.text ?? '');
           const status = classifyReply(text);
+          if (sampleHit) {
+            const sampleStatus = status === 'do_not_contact' ? 'unsubscribed' : status === 'not_interested' ? 'stopped' : 'replied';
+            await db.from('sample_requests').update({ status: sampleStatus, replied_at: when, reply_snippet: text.slice(0, 500) || '(empty reply)', next_followup_at: null }).eq('id', sr.id);
+            sr.status = sampleStatus;
+            replies++;
+          }
+          if (!prospectHit) continue;
           await db.from('prospects').update({
             status,
             replied_at: when,

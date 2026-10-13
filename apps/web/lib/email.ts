@@ -2,13 +2,21 @@ import { formatDay } from './format';
 import { BRAND } from './brand';
 
 /** Minimal Resend sender (REST). Returns ok: false instead of throwing when email isn't configured. */
-export async function sendEmail(to: string, subject: string, html: string): Promise<{ ok: boolean; error?: string }> {
+export async function sendEmail(
+  to: string,
+  subject: string,
+  html: string,
+  opts: { text?: string; headers?: Record<string, string>; fromName?: string } = {},
+): Promise<{ ok: boolean; error?: string }> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { ok: false, error: 'RESEND_API_KEY not set' };
+  let from = process.env.EMAIL_FROM ?? `${BRAND} <onboarding@resend.dev>`;
+  // "Aryan from Daure <support@daure.in>": a person's name on follow-ups, same sending address.
+  if (opts.fromName) from = `${opts.fromName} <${from.match(/<([^>]+)>/)?.[1] ?? from}>`;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM ?? `${BRAND} <onboarding@resend.dev>`, to: [to], subject, html }),
+    body: JSON.stringify({ from, to: [to], subject, html, ...(opts.text ? { text: opts.text } : {}), ...(opts.headers ? { headers: opts.headers } : {}) }),
   });
   if (!res.ok) return { ok: false, error: `Resend ${res.status}: ${(await res.text()).slice(0, 200)}` };
   return { ok: true };

@@ -4,6 +4,8 @@ import { esc, leadsTableHtml, sendEmail } from '@/lib/email';
 import { logJob } from '@/lib/log';
 import { BRAND } from '@/lib/brand';
 import { pickSampleLeads } from '@/lib/samples';
+import { getSettings } from '@/lib/outreach';
+import { isOwnAddress } from '@/lib/sample-followups';
 
 // Public "10 free sample leads" endpoint: pulls from the shared lead pool (client_id = null).
 export async function POST(request: NextRequest) {
@@ -19,7 +21,15 @@ export async function POST(request: NextRequest) {
   if ((recent ?? 0) >= 2) return NextResponse.json({ error: 'You have already requested samples today. They are on their way to your inbox.' }, { status: 429 });
 
   const { leads, matched } = await pickSampleLeads(db, niche);
-  await db.from('sample_requests').insert({ email, niche, lead_count: leads?.length ?? 0 });
+  // One follow-up sequence per person: the newest request takes over from older ones.
+  await db.from('sample_requests').update({ status: 'merged', next_followup_at: null }).ilike('email', email).eq('status', 'following_up');
+  const settings = await getSettings(db);
+  const { data: row } = await db.from('sample_requests').insert({
+    email, niche, lead_count: leads?.length ?? 0,
+    status: isOwnAddress(email) ? 'stopped' : 'following_up',
+    sent_lead_keys: leads.map((l: any) => l.dedup_key),
+    next_followup_at: new Date(Date.now() + settings.sample_followup_days * 86_400_000).toISOString(),
+  }).select('id').single();
   await logJob(db, 'sample', `Sample requested by ${email} for "${niche}", ${leads.length} leads shown`);
 
   if (process.env.ADMIN_EMAIL) {
@@ -33,6 +43,8 @@ export async function POST(request: NextRequest) {
     `Your ${leads.length} sample leads from ${BRAND}`,
     `<div style="font-family:Arial,Helvetica,sans-serif;color:#1b1a18;font-size:15px;line-height:1.5"><p>Here are ${leads.length} brands running Meta ads from our latest scan${matched ? ` for <b>${esc(niche)}</b>` : ''}, with contact details and a first line you can send.</p>${leadsTableHtml(leads)}<p>Want a fresh list like this every Monday? Reply to this email.</p></div>`,
   );
+  if (row) await db.from('sample_requests').update(sent.ok ? { emailed_at: new Date().toISOString(), email_error: null } : { email_error: sent.error ?? 'send failed' }).eq('id', row.id);
+  if (!sent.ok) await logJob(db, 'sample', `Sample email to ${email} failed: ${sent.error}`, 'error');
   const preview = leads.map((l: any) => ({ company: l.company, website: l.website, raw: { adsCount: l.raw?.adsCount, missingApps: l.raw?.missingApps } }));
   const which = matched ? `${leads.length} ${niche} brands` : `the ${leads.length} newest brands from other niches (we don't have ${niche} brands in the latest scan yet)`;
   const delivery = sent.ok ? `The full rows, with emails and first lines, were sent to ${email}.` : `We'll email the full rows, with contact details, to ${email} within 24 hours.`;

@@ -23,6 +23,9 @@ export interface OutreachSettings {
   countries: string[];
   query_cursor: number;
   last_inbox_check: string | null;
+  sample_followups_enabled: boolean;
+  sample_followup_days: number;
+  sample_followup_max: number;
 }
 
 const DEFAULTS: OutreachSettings = {
@@ -37,6 +40,9 @@ const DEFAULTS: OutreachSettings = {
   countries: ['us', 'gb', 'ca', 'au'],
   query_cursor: 0,
   last_inbox_check: null,
+  sample_followups_enabled: true,
+  sample_followup_days: 2,
+  sample_followup_max: 4,
 };
 
 export async function getSettings(db: SupabaseClient): Promise<OutreachSettings> {

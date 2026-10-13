@@ -1,13 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth';
 import { logJob } from '@/lib/log';
 import { esc, leadsTableHtml } from '@/lib/email';
 import { pickSampleLeads } from '@/lib/samples';
 import { PROVIDERS, checkInbox, mailboxInfo, sendFromMailbox, verifyMailbox } from '@/lib/mailbox';
 import { encryptSecret } from '@/lib/crypto';
+import { createClientAndInvite } from '@/lib/invite';
 import { addAgency, crawlPending, draftFollowup, getSettings, quoteOriginal, redraftReady, sentLast24h, startAgencySearch } from '@/lib/outreach';
 
 const PATH = '/admin/outreach';
@@ -245,25 +245,26 @@ export async function sendSample(formData: FormData) {
   revalidatePath(PATH);
 }
 
-/** Copy the agency into Clients (as a trial) and open the Clients page to invoice and invite them. */
+/** One click: add the agency as a client on the plan they picked and email their portal login. */
 export async function makeClient(formData: FormData) {
   const { db } = await requireAdmin();
   const { data: p } = await db.from('prospects').select('*').eq('id', String(formData.get('id'))).maybeSingle();
   if (!p?.email) return revalidatePath(PATH);
   const niche = String(formData.get('niche') ?? '').trim().toLowerCase() || p.pitch_niche;
-  const { error } = await db.from('clients').insert({
+  const res = await createClientAndInvite(db, {
     email: p.email,
-    name: p.contact_name ?? '',
+    name: p.contact_name,
     company: p.company ?? p.domain,
-    niche_config: { keywords: niche ? [niche] : [] },
+    plan: String(formData.get('plan') ?? 'starter'),
+    niche,
     notes: `From outreach (${p.domain}).`,
   });
-  if (error && !/duplicate/i.test(error.message)) {
-    await logJob(db, 'outreach', `Make client failed for ${p.email}: ${error.message}`, 'error');
+  if (!res.ok) {
+    await logJob(db, 'outreach', `Make client failed for ${p.email}: ${res.error}`, 'error');
     return revalidatePath(PATH);
   }
   await db.from('prospects').update({ status: 'client', updated_at: new Date().toISOString() }).eq('id', p.id);
-  await logJob(db, 'outreach', `${p.company ?? p.domain} added to Clients from outreach`);
+  await logJob(db, 'outreach', `${p.company ?? p.domain} is now a client${res.invited ? ' and got their login email' : ''}`);
   revalidatePath(PATH);
-  redirect('/admin/clients');
+  revalidatePath('/admin/clients');
 }

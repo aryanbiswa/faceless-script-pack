@@ -192,11 +192,15 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
                 <form action={makeClient} className="row" style={{ gap: 6 }}>
                   <input type="hidden" name="id" value={p.id} />
                   <input type="hidden" name="niche" value={p.pitch_niche ?? ''} />
+                  <select name="plan" defaultValue="starter" aria-label="Plan" style={{ height: 30, width: 'auto' }}>
+                    <option value="starter">Starter $49</option>
+                    <option value="pro">Pro $129</option>
+                  </select>
                   <SubmitButton className="secondary sm" pending="Adding..."><IconUsers />Make client</SubmitButton>
                 </form>
                 <QuickStatus id={p.id} status="not_interested" label="Not interested" />
               </div>
-              <div className="small muted">The sample goes out as a reply in the same email thread. When they agree to pay, click Make client, then invoice and invite them from Clients.</div>
+              <div className="small muted">The sample goes out as a reply in the same email thread. When they say yes to a plan, pick it and click Make client: they're added to Clients and get their login email straight away. Invoice them, then set them to active on Clients once paid.</div>
             </div>
           </div>
         )) : <Empty text="No replies yet. Replies are picked up from your inbox automatically." />)}
