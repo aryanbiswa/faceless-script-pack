@@ -516,3 +516,35 @@ Daure sends from an email you choose and reads that inbox for replies. For Gmail
 - Set the default payment link to `https://daure.in`.
 - Add daure.in under Checkout > Website approval.
 
+**Set up on 2026-10-14:**
+- **Products and prices:** Daure Starter, Pro and Agency, each with a monthly USD price. The price ids are in Vercel.
+- **Webhook:** destination "Daure website", for `subscription.*` and `transaction.completed`, receiving both live and simulation events.
+- **Website approval:** daure.in submitted for review.
+- **Keys:** the three keys go in through `.env.paddle` (git-ignored). A helper script saves them to Vercel and deletes the file.
+
+## 16. Safety and legal (what protects you)
+
+**Hackers and data leaks**
+- Every database table refuses reads and writes from the public website key (tested 2026-10-14). Clients only ever see their own leads.
+- Secret keys live only on the server. A scan of the live JavaScript found none.
+- Browser protection headers are set on every page: CSP, HSTS, no framing, no sniffing. Admin, portal and API responses are never cached.
+- Login uses one-time email links, so there are no passwords to steal. After login, the site only redirects to its own pages.
+- Webhooks check signatures: Paddle signs with HMAC and has a 5-minute replay window; Apify uses a shared secret. Cron jobs need `CRON_SECRET`.
+- The CSV export can't carry spreadsheet formulas (a store named "=..." can't run code in a client's Excel).
+- Mailbox passwords are encrypted with AES-256-GCM. Card details never touch us; Paddle handles them.
+
+**Bots**
+- The free-sample form only accepts posts from daure.in.
+- It has a hidden trap field that bots fill in and people never see.
+- Limits: 3 requests a day per visitor, 2 a day per email, and 40 an hour overall. Visitor IPs are stored only as a salted hash.
+
+**Legal**
+- **Paddle** is the Merchant of Record: they collect sales tax and VAT, and handle cards and chargebacks. The Terms say so in Paddle's required wording.
+- **Refunds:** 14-day money-back guarantee, matching Paddle's buyer terms.
+- **/remove:** any business can delete itself, and its domain goes on a do-not-collect list that scans and the agency finder skip. This page is also the "Do not sell or share my information" link in the footer (CCPA).
+- **Privacy policy** covers the data sources, removal, IP hashing, Paddle, retention and rights under the DPDP Act, GDPR and CCPA.
+- **CAN-SPAM:** every sales email and sample follow-up carries an opt-out and your postal address. Sending pauses until the address is set in Outreach settings.
+- **Customers** must follow anti-spam law, honor opt-outs and only use the data for B2B (Terms section 4).
+
+**Your part:** keep the postal address current, answer privacy emails within 30 days, and never buy email lists or add people who didn't come from a public business page.
+
