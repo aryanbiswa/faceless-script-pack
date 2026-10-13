@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { IconCard, IconGrid, IconList, IconRadar, IconTable, IconUsers } from './icons';
+import { IconCard, IconGrid, IconList, IconMail, IconRadar, IconTable, IconUsers } from './icons';
 
-const ICONS = { grid: IconGrid, radar: IconRadar, users: IconUsers, list: IconList, table: IconTable, card: IconCard };
+const ICONS = { grid: IconGrid, radar: IconRadar, users: IconUsers, list: IconList, table: IconTable, card: IconCard, mail: IconMail };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; section?: string; exact?: boolean };
 
 export default function NavLinks({ items }: { items: NavItem[] }) {

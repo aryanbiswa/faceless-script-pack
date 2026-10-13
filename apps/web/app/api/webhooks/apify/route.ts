@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase';
 import { logJob } from '@/lib/log';
 import { ingestRun } from '@/lib/runs';
+import { crawlPending } from '@/lib/outreach';
 
 export const maxDuration = 300;
 
@@ -18,7 +19,10 @@ export async function POST(request: NextRequest) {
   const db = createAdminClient();
   try {
     const result = await ingestRun(db, runId);
-    return NextResponse.json({ ok: true, ...result });
+    // New agencies from a search: check as many of their websites as fit in this request; the rest wait for the
+    // nightly job or "Check websites now" in the admin.
+    const crawl = result.kind === 'agencies' && result.inserted ? await crawlPending(db, { budgetMs: 230_000, limit: 150 }) : null;
+    return NextResponse.json({ ok: true, ...result, crawl });
   } catch (err) {
     await logJob(db, 'ingest', `Webhook ingest failed for ${runId}: ${(err as Error).message}`, 'error');
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });

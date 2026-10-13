@@ -6,6 +6,7 @@ export const metadata = { title: 'Admin' };
 
 const NAV: NavItem[] = [
   { href: '/admin', label: 'Overview', icon: 'grid', section: 'Workspace', exact: true },
+  { href: '/admin/outreach', label: 'Outreach', icon: 'mail', section: 'Workspace' },
   { href: '/admin/scrapers', label: 'Scrapers', icon: 'radar', section: 'Workspace' },
   { href: '/admin/clients', label: 'Clients', icon: 'users', section: 'Workspace' },
   { href: '/admin/logs', label: 'Logs', icon: 'list', section: 'System' },

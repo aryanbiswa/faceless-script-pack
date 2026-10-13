@@ -69,11 +69,17 @@ export async function ingestRun(db: SupabaseClient, apifyRunId: string) {
   }
   const runId = runRow?.id ?? null;
 
+  // Agency searches (Daure's own outreach) share this table and webhook; they're handled separately.
+  if (runRow?.kind === 'agencies') {
+    const { ingestAgencyRun } = await import('./outreach');
+    return ingestAgencyRun(db, runRow, run);
+  }
+
   if (run.status !== 'SUCCEEDED') {
     await db.from('scrape_runs').update({ status: run.status, finished_at: run.finishedAt ?? new Date().toISOString(), cost_usd: run.usageTotalUsd ?? 0, error: `Run ended: ${run.status}` }).eq('id', runId);
     await logJob(db, 'scrape', `Run ${apifyRunId} ended with ${run.status}`, 'error', runId ?? undefined);
     await alertIfRepeatedFailure(db, runRow?.scraper_id);
-    return { inserted: 0, status: run.status };
+    return { kind: 'stores' as const, inserted: 0, status: run.status };
   }
 
   const items = (await getDatasetItems(run.defaultDatasetId)).filter((i) => i && (i.domain || i.website));
@@ -122,7 +128,7 @@ export async function ingestRun(db: SupabaseClient, apifyRunId: string) {
     cost_usd: run.usageTotalUsd ?? 0,
   }).eq('id', runId);
   await logJob(db, 'ingest', `Run ${apifyRunId}: ${items.length} items, ${newPool?.length ?? 0} new in pool, ${delivered} client leads added`, 'info', runId ?? undefined);
-  return { inserted: newPool?.length ?? 0, delivered, status: 'SUCCEEDED' };
+  return { kind: 'stores' as const, inserted: newPool?.length ?? 0, delivered, status: 'SUCCEEDED' };
 }
 
 /** Email the admin when the same scraper fails twice in a row. */

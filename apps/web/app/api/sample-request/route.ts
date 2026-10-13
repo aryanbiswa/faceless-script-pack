@@ -3,6 +3,7 @@ import { createAdminClient, isConfigured } from '@/lib/supabase';
 import { esc, leadsTableHtml, sendEmail } from '@/lib/email';
 import { logJob } from '@/lib/log';
 import { BRAND } from '@/lib/brand';
+import { pickSampleLeads } from '@/lib/samples';
 
 // Public "10 free sample leads" endpoint: pulls from the shared lead pool (client_id = null).
 export async function POST(request: NextRequest) {
@@ -17,20 +18,7 @@ export async function POST(request: NextRequest) {
   const { count: recent } = await db.from('sample_requests').select('id', { count: 'exact', head: true }).eq('email', email).gte('created_at', dayAgo);
   if ((recent ?? 0) >= 2) return NextResponse.json({ error: 'You have already requested samples today. They are on their way to your inbox.' }, { status: 429 });
 
-  const safe = niche.replace(/[%,()]/g, '');
-  // Most recently active advertisers first.
-  const freshest = (rows: any[] | null) =>
-    (rows ?? []).sort((a, b) => String(b.raw?.lastAdSeen ?? '').localeCompare(String(a.raw?.lastAdSeen ?? ''))).slice(0, 10);
-  const { data: hits } = await db.from('leads').select('*').is('client_id', null)
-    .or(`keyword.ilike.%${safe}%,company.ilike.%${safe}%,website.ilike.%${safe}%`)
-    .order('created_at', { ascending: false }).limit(100);
-  let leads = freshest(hits);
-  let matched = true;
-  if (!leads.length) {
-    matched = false;
-    const { data: recent } = await db.from('leads').select('*').is('client_id', null).order('created_at', { ascending: false }).limit(100);
-    leads = freshest(recent);
-  }
+  const { leads, matched } = await pickSampleLeads(db, niche);
   await db.from('sample_requests').insert({ email, niche, lead_count: leads?.length ?? 0 });
   await logJob(db, 'sample', `Sample requested by ${email} for "${niche}", ${leads.length} leads shown`);
 

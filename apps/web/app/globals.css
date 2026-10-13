@@ -171,6 +171,23 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .main { padding: 18px 16px 40px; }
 }
 
+/* ---------- Outreach ---------- */
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px; color: var(--text-2); font-weight: 500; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab:hover { color: var(--text); text-decoration: none; }
+.tab.active { color: var(--accent-strong); border-bottom-color: var(--accent-strong); }
+.tab-count { font-size: 11.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tab.active .tab-count { color: var(--accent-strong); }
+.queue-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; }
+.prospect-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; flex-wrap: wrap; }
+.prospect-head input[type="checkbox"] { margin-top: 3px; flex: none; }
+.prospect-body { padding: 0 16px 16px 43px; }
+.prospect.done { opacity: 0.75; }
+@media (max-width: 600px) { .prospect-body { padding-left: 16px; } }
+.reply { margin: 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; color: var(--text); white-space: pre-wrap; }
+.steps-list { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--text-2); }
+
 /* ---------- Bar chart ---------- */
 .bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end; height: 170px; padding-top: 8px; }
 .bar { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }

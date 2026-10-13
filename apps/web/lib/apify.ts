@@ -10,13 +10,18 @@ function token() {
 const actorPath = (actorId: string) => encodeURIComponent(actorId.replace('/', '~'));
 
 /** Start an actor run with an ad-hoc webhook that calls us back when it finishes. */
-export async function startActorRun(actorId: string, input: unknown, webhookUrl: string) {
+export async function startActorRun(actorId: string, input: unknown, webhookUrl: string, opts: { maxTotalChargeUsd?: number } = {}) {
   // Apify can't call localhost, so local runs skip the webhook (use "Re-import" in the admin instead).
   const isLocal = /\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(webhookUrl);
   const webhooks = Buffer.from(
     JSON.stringify([{ eventTypes: ['ACTOR.RUN.SUCCEEDED', 'ACTOR.RUN.FAILED', 'ACTOR.RUN.TIMED_OUT', 'ACTOR.RUN.ABORTED'], requestUrl: webhookUrl }]),
   ).toString('base64');
-  const res = await fetch(`${API}/acts/${actorPath(actorId)}/runs${isLocal ? '' : `?webhooks=${webhooks}`}`, {
+  const params = new URLSearchParams();
+  if (!isLocal) params.set('webhooks', webhooks);
+  // Hard spending cap for pay-per-event Store actors.
+  if (opts.maxTotalChargeUsd) params.set('maxTotalChargeUsd', String(opts.maxTotalChargeUsd));
+  const qs = params.toString();
+  const res = await fetch(`${API}/acts/${actorPath(actorId)}/runs${qs ? `?${qs}` : ''}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
