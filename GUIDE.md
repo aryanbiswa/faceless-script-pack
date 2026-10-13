@@ -91,6 +91,7 @@ Think of the business as a small shop:
 | Page | What it's for |
 |---|---|
 | **Overview** | Money in (revenue, monthly recurring), API spend, profit, scans today, leads delivered, a 14-day leads chart, recent scans, and an activity feed |
+| **Outreach** | Finding YOUR clients: agencies found for you, an email written for each, select and send from your Gmail, follow-ups, and replies (section 14) |
 | **Scrapers** | The **Run now** button, the scanner's settings, and the history of every scan with its cost |
 | **Clients** | Add a client, edit their niches, change status (trial / active / paused / cancelled), and send them a portal invite |
 | **Logs** | Everything that happened: scans, imports, emails, errors, sample requests |
@@ -228,6 +229,8 @@ Where to find them: **vercel.com, then project `adsignal-leads`, then Settings, 
 | `CRON_SECRET` | Password for the nightly and Monday jobs | **YES** |
 | `RESEND_API_KEY` | Lets the website send email (send-only key `daure-website`) | **YES** |
 | `LLM_PROVIDER` | `template` for now. Set `gemini` plus `GEMINI_API_KEY` for AI-written first lines | No |
+| `GMAIL_USER` | The Gmail address outreach emails are sent from (section 14) | No |
+| `GMAIL_APP_PASSWORD` | The 16-letter Gmail app password for that address. It can send and read that Gmail | **YES** |
 
 The same values for running the site on your own computer are in `apps/web/.env.local`, which is never uploaded.
 
@@ -329,6 +332,7 @@ Follow these in order, word by word. In the steps, **NEWDOMAIN.com** means your 
 - **The database, leads and clients:** untouched.
 - **GitHub and the code:** nothing to change. The name and domain come from the settings in Step 2.
 - **Optional:** the favicon (`apps/web/app/icon.svg`) is three bars with no letters, so it works with any name.
+- **Outreach sign-off:** your outreach emails end with "Daure, daure.in". Change it in **Admin, then Outreach, then Outreach settings, then Sign-off**, then Save (this also rewrites unsent emails).
 
 ---
 
@@ -359,6 +363,7 @@ Follow these in order, word by word. In the steps, **NEWDOMAIN.com** means your 
 | Apify token | apify.com, then Settings, then API & Integrations | Vercel `APIFY_TOKEN`, then redeploy |
 | Supabase secret key | Supabase, then Project Settings, then API Keys, then create a new secret key, then delete the old one | Vercel `SUPABASE_SECRET_KEY`, then redeploy |
 | Webhook or cron secret | Make up any long random text (40+ characters) | Vercel `APIFY_WEBHOOK_SECRET` or `CRON_SECRET`, then redeploy |
+| Gmail app password | myaccount.google.com/apppasswords: delete the "Daure" one, create a new one | Vercel `GMAIL_APP_PASSWORD`, then redeploy |
 
 ### Out of Apify credit
 - Free credit is $5 per month and resets on the 4th.
@@ -378,7 +383,8 @@ Follow these in order, word by word. In the steps, **NEWDOMAIN.com** means your 
 |---|---|
 | Vercel (Hobby) | Free |
 | Supabase (Free) | Free. Pauses after 7 days with zero activity; scans and logins count as activity |
-| Apify | $5 per month free credit. About $0.20 to $0.40 per scan |
+| Apify | $5 per month free credit. About $0.20 to $0.40 per store scan. Agency finder: about $0.04 per run (8 Google pages), about $1.10 a month if it runs nightly |
+| Gmail (outreach) | Free. Daure caps you at 20 emails a day by default |
 | Resend | Free up to 3,000 emails per month |
 | ImprovMX | Free (1 domain) |
 | daure.in | Your existing GoDaddy renewal |
@@ -388,6 +394,70 @@ Follow these in order, word by word. In the steps, **NEWDOMAIN.com** means your 
 
 ## 13. Still to do
 1. **Payments:** a step-by-step session together. Until then, invoice by PayPal or Wise and mark the client "active".
-2. **Get the first clients.** Follow `OUTREACH.md` in this folder.
+2. **Get the first clients.** Use Admin, then Outreach (section 14). `OUTREACH.md` has the sales advice.
 3. **Optional:** a Gemini key for AI-written first lines (section 8).
 4. **Optional:** reply as support@daure.in from Gmail (section 6c).
+
+---
+
+## 14. Outreach: how Daure finds YOUR clients
+
+**Plain:** Daure now also looks for its own customers. It searches Google for small agencies that sell services to Shopify stores, visits each agency's website to find a public email, and writes a short email for each one that quotes real numbers from your lead lists ("59 skincare brands running Meta ads whose stores are missing email or SMS marketing"). You read the emails, tick the ones you like, click Send, and they go out from your Gmail. Replies land in your normal Gmail inbox, and Daure notices them.
+
+### How it works (technical)
+| Part | What it does | Where in the code |
+|---|---|---|
+| Finder | Runs Apify's `apify~google-search-scraper` on Google search URLs (search phrase x country x page depth). Hard cap of $0.50 per run | `lib/outreach.ts` `startAgencySearch` |
+| Results | The Apify webhook saves each new website as a "pending" agency, skipping directories, big platforms, press sites, existing clients and duplicates | `ingestAgencyRun`, `BLOCKED` list |
+| Website check | Free. Fetches the homepage plus up to 3 contact/about pages, reads emails (including Cloudflare-hidden ones), the founder's first name when stated, the agency type (email/SMS, paid ads, UGC, Shopify/CRO), and skips non-ecommerce, software companies and 150+ person agencies | `inspectAgency`, `crawlPending` |
+| Email draft | Picks the niche from the agency's site if it matches your lead pool, else your biggest niche. Uses only stores found in the last 30 days | `draftFirst`, `nicheStats` |
+| Sending | Your Gmail, over SMTP with an app password. The browser sends one at a time, 8 to 20 seconds apart, up to the daily limit (default 20) | `lib/gmail.ts` `sendGmail`, `app/admin/outreach/send-queue.tsx` |
+| Follow-up | One follow-up after 4 days, sent as a reply in the same Gmail thread with the first email quoted | `draftFollowup`, `sendOne` |
+| Replies | Reads your Gmail over IMAP (All Mail, last few days): a reply moves the agency to Replies, "no"/"not interested" closes it, "remove me"/"unsubscribe" marks Do not contact, bounces mark Bounced. Out-of-office replies are ignored. Runs when you open the page, before follow-ups go out, and every night | `checkInbox` |
+| Tables | `prospects`, `outreach_messages`, `outreach_settings` (+ `scrape_runs.kind`) | `packages/db/migrations/0002_outreach.sql` |
+
+### One-time setup: connect your Gmail (10 minutes)
+You need a Gmail **app password**: a separate 16-letter password that only Daure uses. It can be deleted any time without touching your normal password.
+
+1. Decide which Gmail sends the emails. Replies come back to that Gmail.
+2. Sign in to that Gmail in Chrome. Open **https://myaccount.google.com/signinoptions/twosv**. If 2-Step Verification is **Off**, click **Turn on 2-Step Verification** and follow Google's steps (it texts your phone).
+3. Open **https://myaccount.google.com/apppasswords**.
+4. In **App name**, type `Daure`. Click **Create**.
+5. Google shows a 16-letter password in a yellow box. Copy it. Don't share it in any chat.
+6. Go to **vercel.com, open adsignal-leads, then Settings, then Environment Variables**:
+   - Add `GMAIL_USER` = your Gmail address. Environments: Production. Save.
+   - Add `GMAIL_APP_PASSWORD` = the 16 letters (spaces don't matter). Tick **Sensitive**. Environments: Production. Save.
+7. Redeploy (section 11, "Redeploy").
+8. Open **daure.in/admin/outreach**. The "Connect your Gmail" box is gone. Click **Send a test email to myself** and check your inbox.
+
+### Daily routine (about 10 minutes)
+1. Open **daure.in/admin/outreach**. Replies are checked automatically.
+2. **Replies** tab first. For each reply:
+   - They said yes: pick the niche and click **Send 10 free leads**. It goes out as a reply in the same thread.
+   - They want to pay: click **Make client**. You land on Clients: invoice them, set **active**, click **Invite**.
+   - They said no: click **Not interested**.
+3. **Follow-ups due** tab: tick **Select all**, click **Send**, then **Confirm**.
+4. **Ready to send** tab: read each email. Fix the name if it looks wrong (or change "Hi David," to "Hi there,"). Untick or **Skip** anything that isn't a real agency. Tick the rest, click **Send**, then **Confirm**. Keep the tab open while it sends.
+5. If the box says "N agency websites waiting to be checked", click **Check them now**.
+
+### Finding more agencies
+- **Find agencies now** (Agency finder card) runs one search right away: 8 Google pages, about $0.04. New agencies appear within a few minutes; refresh the page.
+- To run it every night: **Outreach settings**, tick **Find new agencies every night**, Save. About $1.10 a month.
+- When "Searches done" reaches the total, add new search phrases (one per line) in settings, for example `klaviyo agency for beauty brands`.
+- Found an agency yourself (LinkedIn, Clutch)? Paste its website in **Add an agency yourself**.
+- **No email found** tab: if you find their email on LinkedIn or their contact page, paste it and click **Save**. The email gets written.
+
+### Rules that keep your Gmail safe
+- Stay at 20 a day or less for the first month. A new sender who blasts 100 cold emails gets marked as spam.
+- Every email ends with "Not relevant? Reply "no" and I won't email you again." Daure honours it automatically.
+- US law (CAN-SPAM) expects a postal address in sales emails. Add a business address in **Outreach settings** when you have one.
+- Never email the Shopify brands in your lead lists yourself. They are what you sell.
+
+### If something goes wrong
+| Problem | Fix |
+|---|---|
+| "Gmail rejected the login" | The app password was deleted or mistyped. Make a new one (steps 3 to 7) |
+| "Daily limit reached" | Normal. The rest wait until tomorrow. Change the limit in settings (max 50) |
+| "Agency finder: all searches are done" | Add new search phrases in settings |
+| A reply wasn't picked up | Click **Check replies**. If the agency replied from a different address, open the Waiting tab and handle it by hand in Gmail |
+| Finder runs fail | Admin, then Logs. Usually Apify credit (section 11, "Out of Apify credit") |

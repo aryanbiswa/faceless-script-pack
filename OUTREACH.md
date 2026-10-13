@@ -1,6 +1,8 @@
 # Getting Daure's first clients
 
-The goal is **3 paying clients at $49**, which is about $150 a month. Everything below is free and takes 30 to 45 minutes a day.
+The goal is **3 paying clients at $49**, which is about $150 a month.
+
+**Most of this is now automatic.** Admin, then **Outreach** finds agencies, writes the emails, sends them from your Gmail when you click Send, follows up once, and picks up replies. GUIDE.md section 14 has the clicks. This file is the sales advice behind it: who to target, what to say when they reply, and what to expect. The manual routine below still works for agencies you find yourself on LinkedIn.
 
 ---
 
