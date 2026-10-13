@@ -8,6 +8,7 @@ import { PLANS, type PlanId } from './plans';
 //   NEXT_PUBLIC_PADDLE_PRICE_STARTER / _PRO / _AGENCY   price ids (pri_...) from the Paddle catalog
 //   PADDLE_API_KEY                    server API key (secret)
 //   PADDLE_WEBHOOK_SECRET             notification destination secret (secret)
+//   NEXT_PUBLIC_PADDLE_CHECKOUT       'on' once Paddle has approved daure.in (shows the pay buttons)
 
 export const paddleEnv = () => (process.env.NEXT_PUBLIC_PADDLE_ENV === 'production' ? 'production' : 'sandbox');
 const apiBase = () => (paddleEnv() === 'production' ? 'https://api.paddle.com' : 'https://sandbox-api.paddle.com');
@@ -19,7 +20,9 @@ export const PRICE_IDS: Record<PlanId, string | undefined> = {
   agency: process.env.NEXT_PUBLIC_PADDLE_PRICE_AGENCY,
 };
 
-export const checkoutReady = () => !!process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN && PLANS.every((p) => !!PRICE_IDS[p.id]);
+// NEXT_PUBLIC_PADDLE_CHECKOUT=on is flipped once Paddle has approved the domain; before that a checkout would fail.
+export const checkoutReady = () =>
+  process.env.NEXT_PUBLIC_PADDLE_CHECKOUT === 'on' && !!process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN && PLANS.every((p) => !!PRICE_IDS[p.id]);
 
 export const planForPrice = (priceId: string | undefined): PlanId | undefined =>
   (Object.entries(PRICE_IDS).find(([, id]) => id && id === priceId)?.[0] as PlanId | undefined);
