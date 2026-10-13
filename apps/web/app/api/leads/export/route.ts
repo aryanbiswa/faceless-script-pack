@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getViewer } from '@/lib/auth';
 import { createClient } from '@/lib/supabase';
+import { tidyOpener } from '@/lib/format';
 
 const csvCell = (v: unknown) => {
   const s = Array.isArray(v) ? v.join('; ') : String(v ?? '');
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
   const header = ['brand', 'website', 'email', 'all_emails', 'instagram', 'tiktok', 'meta_ads', 'video_ads', 'first_ad_seen', 'ad_library_url', 'store_age_days', 'products', 'price_min', 'price_max', 'apps_detected', 'missing_apps', 'opener', 'niche', 'added'];
   const lines = (data ?? []).map((l: any) => {
     const r = l.raw ?? {};
-    return [l.company, l.website, l.email, r.emails, r.instagram, r.tiktok, r.adsCount, r.videoAdsCount, r.firstAdSeen, r.adLibraryUrl, r.storeAgeDays, r.productsCount, r.priceMin, r.priceMax, r.appsDetected, r.missingApps, l.personalized_opener, l.keyword, l.created_at?.slice(0, 10)].map(csvCell).join(',');
+    return [l.company, l.website, l.email, r.emails, r.instagram, r.tiktok, r.adsCount, r.videoAdsCount, r.firstAdSeen, r.adLibraryUrl, r.storeAgeDays, r.productsCount, r.priceMin, r.priceMax, r.appsDetected, r.missingApps, tidyOpener(l.personalized_opener), l.keyword, l.created_at?.slice(0, 10)].map(csvCell).join(',');
   });
   return new NextResponse([header.join(','), ...lines].join('\n'), {
     headers: {

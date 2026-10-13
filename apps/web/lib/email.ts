@@ -1,4 +1,4 @@
-import { formatDay } from './format';
+import { formatDay, tidyOpener } from './format';
 import { BRAND } from './brand';
 
 /** Minimal Resend sender (REST). Returns ok: false instead of throwing when email isn't configured. */
@@ -31,16 +31,23 @@ export function leadsTableHtml(leads: any[]): string {
   const rows = leads
     .map((l) => {
       const latest = l.raw?.lastAdSeen ? `<br><span style="color:#858079;font-size:12px">latest ad ${esc(formatDay(l.raw.lastAdSeen))}</span>` : '';
+      const ads = Number(l.raw?.adsCount ?? 0);
+      // No public inbox: point to the next best way to reach them instead of a dead end.
+      const contact = l.email
+        ? `<a href="mailto:${esc(l.email)}" style="color:#1b1a18">${esc(l.email)}</a>`
+        : l.raw?.instagram
+          ? `<a href="${esc(l.raw.instagram)}" style="color:#c04e0b">Instagram DM</a>`
+          : `<a href="${esc(String(l.website ?? '').replace(/\/$/, ''))}/pages/contact" style="color:#c04e0b">Contact form</a>`;
       return `<tr>
   <td style="${cell}"><b>${esc(l.company)}</b><br><a href="${esc(l.website)}" style="color:#c04e0b">${esc(String(l.website ?? '').replace(/^https?:\/\//, ''))}</a></td>
-  <td style="${cell}">${esc(l.raw?.adsCount ?? 0)} ads${latest}</td>
-  <td style="${cell}">${esc(l.email ?? 'No public email')}</td>
-  <td style="${cell};font-size:13px;color:#57534e">${esc(l.personalized_opener ?? '')}</td>
+  <td style="${cell}">${ads} ${ads === 1 ? 'ad' : 'ads'}${latest}</td>
+  <td style="${cell}">${contact}</td>
+  <td style="${cell};font-size:13px;color:#57534e">${esc(tidyOpener(l.personalized_opener))}</td>
 </tr>`;
     })
     .join('');
   return `<table style="border-collapse:collapse;width:100%;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1b1a18">
-<tr style="text-align:left;background:#faf9f7;color:#858079;font-size:12px"><th style="padding:8px">Brand</th><th style="padding:8px">Ads</th><th style="padding:8px">Email</th><th style="padding:8px">First line</th></tr>${rows}</table>`;
+<tr style="text-align:left;background:#faf9f7;color:#858079;font-size:12px"><th style="padding:8px">Brand</th><th style="padding:8px">Ads</th><th style="padding:8px">Contact</th><th style="padding:8px">First line</th></tr>${rows}</table>`;
 }
 
 export const emailButton = (href: string, label: string) =>

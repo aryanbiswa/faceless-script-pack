@@ -20,7 +20,10 @@ export function maskEmail(email: string): string {
   return `${user.slice(0, 1)}•••@${domain}`;
 }
 
-export const money = (n: number) => `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)}`;
+/** Older scanner openers ended the ad sentence with "(2 video)", which reads badly in an email. */
+export const tidyOpener = (s: string | null | undefined) => String(s ?? '').replace(/\s*\(\d+ video\)/g, '');
+
+export const money =(n: number) => `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)}`;
 
 export const SIGNAL_LABEL: Record<string, string> = {
   new_advertiser: 'New advertiser',

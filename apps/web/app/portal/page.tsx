@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { PageHead } from '@/components/shell';
 import { IconDownload, IconExternal, IconSearch } from '@/components/icons';
 import { requireClient } from '@/lib/auth';
-import { SIGNAL_CLASS, SIGNAL_LABEL, formatDay } from '@/lib/format';
+import { SIGNAL_CLASS, SIGNAL_LABEL, formatDay, tidyOpener } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -93,10 +93,12 @@ export default async function PortalLeads({ searchParams }: { searchParams: Prom
                     <td className="num">{r.adsCount ?? 0}</td>
                     <td className="text-2" style={{ minWidth: 160 }}>{(r.missingApps ?? []).join(', ') || 'Nothing obvious'}</td>
                     <td style={{ minWidth: 170 }}>
-                      {l.email ? <a href={`mailto:${l.email}`}>{l.email}</a> : <span className="muted">No public email</span>}
+                      {l.email
+                        ? <a href={`mailto:${l.email}`}>{l.email}</a>
+                        : !r.instagram && <a href={`${String(l.website ?? '').replace(/\/$/, '')}/pages/contact`} target="_blank" rel="noreferrer">Contact form</a>}
                       {r.instagram && <div><a className="small" href={r.instagram} target="_blank" rel="noreferrer">Instagram</a></div>}
                     </td>
-                    <td className="opener">{l.personalized_opener}</td>
+                    <td className="opener">{tidyOpener(l.personalized_opener)}</td>
                     <td className="nowrap text-2">{formatDay(l.created_at)}</td>
                   </tr>
                 );

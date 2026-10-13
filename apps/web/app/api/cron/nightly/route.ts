@@ -5,6 +5,7 @@ import { logJob } from '@/lib/log';
 import { startScraper } from '@/lib/runs';
 import { crawlPending, getSettings, startAgencySearch } from '@/lib/outreach';
 import { checkInbox, loadMailbox } from '@/lib/mailbox';
+import { fillMissingEmails } from '@/lib/store-emails';
 
 export const maxDuration = 300;
 
@@ -42,7 +43,9 @@ async function nightlyOutreach(db: ReturnType<typeof createAdminClient>) {
   try {
     if (await loadMailbox(db)) out.inbox = await checkInbox(db);
     // Websites left over from earlier searches, then tonight's search (its results arrive via the webhook).
-    out.crawl = await crawlPending(db, { budgetMs: 150_000, limit: 80 });
+    out.crawl = await crawlPending(db, { budgetMs: 110_000, limit: 80 });
+    // Brands still missing an email (the webhook pass ran out of time, or older leads).
+    out.emails = await fillMissingEmails(db, { budgetMs: 60_000, limit: 120 });
     const s = await getSettings(db);
     if (s.finder_enabled && process.env.APIFY_TOKEN) out.search = (await startAgencySearch(db))?.apify_run_id ?? 'all searches done';
   } catch (err) {
