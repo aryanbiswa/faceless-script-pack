@@ -521,6 +521,9 @@ Daure sends from an email you choose and reads that inbox for replies. For Gmail
 - **Webhook:** destination "Daure website", for `subscription.*` and `transaction.completed`, receiving both live and simulation events.
 - **Website approval:** daure.in submitted for review.
 - **Keys:** the three keys go in through `.env.paddle` (git-ignored). A helper script saves them to Vercel and deletes the file.
+  Saved on 2026-10-14. A signed Paddle test event came back 200.
+- **Last switch:** once Paddle approves daure.in, set `NEXT_PUBLIC_PADDLE_CHECKOUT=on` in Vercel and redeploy. That makes the pay buttons appear. Before approval a checkout would fail, so they stay hidden.
+- **The API key expires** (the date shows in Paddle > Authentication). Make a new one before then; otherwise email lookups and the "Manage billing" link stop working.
 
 ## 16. Safety and legal (what protects you)
 
