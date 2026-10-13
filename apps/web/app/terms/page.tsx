@@ -29,7 +29,12 @@ export default function TermsPage() {
       <h2>3. Plans and payment</h2>
       <ul>
         <li>Plans are billed monthly in US dollars at the price shown when you subscribe. Lead volumes are maximums, not guarantees, and depend on how many qualifying businesses exist in your chosen niches.</li>
-        <li>Payments may be collected by invoice or through a third-party payment provider. Taxes are added where the law requires.</li>
+        <li>
+          Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle provides all
+          customer service inquiries and handles returns. Payments made through Paddle are also subject to{' '}
+          <a href="https://www.paddle.com/legal/checkout-buyer-terms" target="_blank" rel="noreferrer">Paddle&apos;s buyer terms</a>. Sales tax and VAT are
+          added at checkout where the law requires. Customers we invoice directly pay by the method shown on the invoice.
+        </li>
         <li>You can cancel at any time. Cancellation takes effect at the end of the current billing period. Refunds are covered by our <Link href="/refunds">Refund Policy</Link>.</li>
         <li>We may change prices with at least 30 days&apos; notice by email. The new price applies from your next billing period.</li>
       </ul>
@@ -38,7 +43,9 @@ export default function TermsPage() {
       <p>You may use leads for your own business development, such as contacting businesses about your services. You agree that you will:</p>
       <ul>
         <li>Comply with all laws that apply to your outreach, including the US CAN-SPAM Act, GDPR and UK GDPR where relevant, and any local anti-spam or privacy law.</li>
-        <li>Include an unsubscribe option in marketing emails and honor opt-out requests promptly.</li>
+        <li>Include an unsubscribe option and your postal address in marketing emails, and honor opt-out requests promptly.</li>
+        <li>Stop using, and delete, the data of any business that asks you not to contact it. If we tell you a business asked to be removed from our data, stop using its record.</li>
+        <li>Only use contact details for business-to-business outreach, never to market to individuals as consumers.</li>
         <li>Not resell, publish or share the lead data with third parties, or use it to build a competing data product.</li>
         <li>Not use the data for harassment, fraud, discrimination or any unlawful purpose.</li>
       </ul>
@@ -47,7 +54,8 @@ export default function TermsPage() {
       <p>
         Lead data is collected from publicly available sources, including Meta&apos;s Ad Library and the public pages of business websites. Businesses change
         their ads, apps and contact details often, so we cannot guarantee that every record is complete, current or correct. Detected apps and missing tools
-        are inferred from public website code and may be wrong.
+        are inferred from public website code and may be wrong. Any business can ask to be removed from our data at{' '}
+        <Link href="/remove">daure.in/remove</Link>, and we stop collecting it.
       </p>
 
       <h2>6. Acceptable use of the Service</h2>

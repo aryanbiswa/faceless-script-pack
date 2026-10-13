@@ -16,8 +16,8 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Account details:</strong> your email address, name and company, and the niches you choose.</li>
         <li><strong>Sample requests:</strong> the email address and niche you enter in the free sample form.</li>
-        <li><strong>Billing records:</strong> plan, payment status and amounts. Card details are handled by the payment provider and never reach us.</li>
-        <li><strong>Usage and logs:</strong> basic server logs such as IP address, browser type and pages requested, kept for security and debugging.</li>
+        <li><strong>Billing records:</strong> plan, payment status and amounts. Payments are processed by Paddle.com, our Merchant of Record, which handles your card details and billing address under its own privacy policy. Card details never reach us.</li>
+        <li><strong>Usage and logs:</strong> basic server logs such as IP address, browser type and pages requested, kept for security and debugging. To stop abuse of our public forms we store a one-way, salted hash of your IP address, never the address itself.</li>
       </ul>
       <p>
         We use this information to provide the Service, send your lead lists and login links, handle billing, answer support requests and keep the Service
@@ -32,8 +32,13 @@ export default function PrivacyPage() {
         business-to-business communication.
       </p>
       <p>
-        If your business appears in our data and you want it removed, email <ContactLine /> with your website address. We will delete the record, stop
-        including it in future lists, and confirm within 30 days.
+        If your business appears in our data and you want it removed, use the form at <a href="/remove">daure.in/remove</a> or email <ContactLine /> with
+        your website address. The record is deleted at once, and your domain is kept on a do-not-collect list (only the domain, so we can honor the
+        request in future scans). Customers are required by our terms to honor opt-outs.
+      </p>
+      <p>
+        We never collect information from logged-in or private areas, never buy personal data, and do not knowingly collect information about
+        consumers. Lead data is used only for business-to-business outreach.
       </p>
 
       <h2>3. Cookies</h2>
@@ -46,7 +51,7 @@ export default function PrivacyPage() {
         <li>Vercel: website hosting</li>
         <li>Apify: running our data collection jobs</li>
         <li>Resend: sending email</li>
-        <li>Our payment provider, once you subscribe</li>
+        <li>Paddle.com: payments, invoices and sales tax, as our Merchant of Record</li>
         <li>An AI text provider (Google or Anthropic), only when generating opening lines from business data</li>
       </ul>
       <p>We do not sell personal information.</p>
@@ -68,9 +73,17 @@ export default function PrivacyPage() {
         the right to access, correct, delete or export your personal information, and to object to or restrict certain processing. To make a request, email{' '}
         <ContactLine />. We respond within 30 days. You may also complain to your local data protection authority.
       </p>
+      <p>
+        <strong>Do not sell or share my personal information:</strong> California residents and others can opt out of their information appearing in
+        our lead data at <a href="/remove">daure.in/remove</a>. We will not treat you differently for using any of these rights.
+      </p>
 
       <h2>8. Security</h2>
-      <p>Data is encrypted in transit, access is limited by role, and customer data is separated so each customer sees only their own leads.</p>
+      <p>
+        Data is encrypted in transit and at rest, access is limited by role, and database rules separate customers so each one sees only their own
+        leads. Stored mailbox passwords are encrypted. Login uses one-time email links, so there are no passwords to steal. If we ever learn of a breach
+        that affects your personal information, we will tell you and the relevant authorities as the law requires.
+      </p>
 
       <h2>9. Children</h2>
       <p>The Service is for businesses and is not directed at anyone under 18.</p>

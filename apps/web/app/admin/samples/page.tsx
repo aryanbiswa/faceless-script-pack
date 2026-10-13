@@ -47,6 +47,12 @@ export default async function SamplesPage() {
   return (
     <>
       <PageHead title="Samples" sub="Everyone who asked for 10 free leads on the website: did they get them, what Daure sends next, and one click to make them a client." />
+      {!s.postal_address?.trim() && (
+        <div className="card card-body" style={{ marginBottom: 16, borderColor: 'var(--accent)', background: 'var(--accent-soft)' }}>
+          <b>Add your postal address before sending.</b> US law (CAN-SPAM) requires a real postal address in every sales email, so sending and sample follow-ups are paused until it is set.
+          {' '}Add it under <a href="/admin/outreach#settings">Outreach settings</a>. Any address where you receive mail works, including a PO box or virtual mailbox.
+        </div>
+      )}
 
       <div className="kpis" style={{ marginBottom: 16 }}>
         {kpis.map((k) => (

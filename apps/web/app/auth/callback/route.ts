@@ -9,7 +9,8 @@ export async function GET(request: NextRequest) {
   const tokenHash = searchParams.get('token_hash');
   const type = searchParams.get('type') as EmailOtpType | null;
   const nextParam = searchParams.get('next') ?? '/dashboard';
-  const next = nextParam.startsWith('/') ? nextParam : '/dashboard';
+  // Only paths on this site: "//evil.com" or "/\evil.com" would leave it.
+  const next = /^\/(?![/\\])/.test(nextParam) ? nextParam : '/dashboard';
 
   const supabase = await createClient();
   if (code) {

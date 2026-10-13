@@ -16,7 +16,7 @@ export default function RefundsPage() {
 
       <h2>When we refund</h2>
       <ul>
-        <li><strong>First month:</strong> if you are not satisfied, ask within 7 days of your first payment and we will refund it in full.</li>
+        <li><strong>14-day money-back guarantee:</strong> if you are not satisfied, ask within 14 days of any payment and we will refund that payment in full. No questions asked.</li>
         <li><strong>No delivery:</strong> if we deliver no leads during a paid month because of a problem on our side, we refund that month.</li>
         <li><strong>Duplicate or mistaken charges:</strong> always refunded in full.</li>
       </ul>
@@ -28,7 +28,11 @@ export default function RefundsPage() {
       </p>
 
       <h2>How refunds are paid</h2>
-      <p>Refunds go back to the original payment method, usually within 5 to 10 business days of approval. Your bank may take longer to show the credit.</p>
+      <p>
+        Payments are processed by our reseller Paddle.com, the Merchant of Record for all orders, so refunds are issued by Paddle back to the original
+        payment method, usually within 5 to 10 business days of approval. Your bank may take longer to show the credit. You can also request a refund
+        through Paddle directly using the link in your receipt.
+      </p>
 
       <h2>Contact</h2>
       <p>Refund requests and questions: <ContactLine />. Please include the email address on your account.</p>

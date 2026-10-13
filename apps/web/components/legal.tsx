@@ -1,6 +1,6 @@
 import { SiteFooter, SiteHeader, contactEmail } from './site';
 
-export const EFFECTIVE_DATE = 'October 12, 2026';
+export const EFFECTIVE_DATE = 'October 14, 2026';
 
 export function LegalPage({ title, children }: { title: string; children: React.ReactNode }) {
   return (

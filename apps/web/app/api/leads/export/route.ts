@@ -4,7 +4,9 @@ import { createClient } from '@/lib/supabase';
 import { tidyOpener } from '@/lib/format';
 
 const csvCell = (v: unknown) => {
-  const s = Array.isArray(v) ? v.join('; ') : String(v ?? '');
+  let s = Array.isArray(v) ? v.join('; ') : String(v ?? '');
+  // Store names and pages come from the open web: never let a cell start like a spreadsheet formula.
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 

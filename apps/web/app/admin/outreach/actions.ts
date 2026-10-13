@@ -34,7 +34,12 @@ export async function sendOne(input: { id: string; kind: 'first' | 'followup'; e
   const body = input.body.replace(/\r\n/g, '\n').trim();
   if (!subject || !body) return { ok: false, left, error: `${name}: subject and message can't be empty.` };
 
+  // CAN-SPAM: every sales email needs a working opt-out and the sender's postal address.
+  const address = s.postal_address?.trim();
+  if (!address) return { ok: false, stop: true, left, error: 'Add your postal address in Outreach settings first. US law (CAN-SPAM) requires it in every sales email.' };
   let text = body;
+  if (!/reply "no"/i.test(text)) text += `\n\nNot relevant? Reply "no" and I won't email you again.`;
+  if (!text.includes(address.split('\n')[0])) text += `\n${address}`;
   let inReplyTo: string | null = null;
   if (input.kind === 'followup') {
     if (!p.sent_at || Date.parse(p.sent_at) > Date.now() - s.followup_days * 86_400_000) return { ok: false, left, error: `${name}: the follow-up isn't due yet.` };

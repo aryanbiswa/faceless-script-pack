@@ -4,6 +4,7 @@ import { getDatasetItems, getRun, startActorRun } from './apify';
 import { logJob } from './log';
 import { planOf } from './plans';
 import { fillMissingEmails } from './store-emails';
+import { isSuppressed, suppressionSet } from './suppressions';
 
 export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
@@ -84,7 +85,9 @@ export async function ingestRun(db: SupabaseClient, apifyRunId: string) {
     return { kind: 'stores' as const, inserted: 0, status: run.status };
   }
 
-  const items = (await getDatasetItems(run.defaultDatasetId)).filter((i) => i && (i.domain || i.website));
+  // Businesses that asked to be removed are never stored again.
+  const blocked = await suppressionSet(db);
+  const items = (await getDatasetItems(run.defaultDatasetId)).filter((i) => i && (i.domain || i.website) && !isSuppressed(lc(i.domain || new URL(i.website).hostname), blocked));
 
   // 1) Shared pool (client_id = null). Only brand-new rows come back from the upsert.
   const poolRows = items.map((i) => toLeadRow(i, runId, null, i.opener ?? ''));

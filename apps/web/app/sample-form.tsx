@@ -15,7 +15,7 @@ export default function SampleForm() {
       const res = await fetch('/api/sample-request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: form.get('email'), niche: form.get('niche') }),
+        body: JSON.stringify({ email: form.get('email'), niche: form.get('niche'), website_url: form.get('website_url') }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -42,6 +42,8 @@ export default function SampleForm() {
         <div>
           <label className="field" htmlFor="sample-niche">Niche</label>
           <input id="sample-niche" name="niche" required placeholder="skincare" maxLength={60} />
+          {/* Hidden from people; bots fill it in. */}
+          <input name="website_url" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
         </div>
         <div>
           <button type="submit" disabled={state === 'loading'} style={{ width: '100%' }}>

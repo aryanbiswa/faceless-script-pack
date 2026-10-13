@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { isSuppressed, suppressionSet } from './suppressions';
 import { getDatasetItems, startActorRun } from './apify';
 import { logJob } from './log';
 import { siteUrl } from './runs';
@@ -236,6 +237,7 @@ export async function ingestAgencyRun(db: SupabaseClient, runRow: any, run: { st
   }
   const pages = await getDatasetItems(run.defaultDatasetId, 500);
   const found = new Map<string, { query: string; country: string | null }>();
+  const removed = await suppressionSet(db);
   for (const page of pages) {
     const sq = page?.searchQuery ?? {};
     let query = String(sq.term ?? '');
@@ -247,7 +249,7 @@ export async function ingestAgencyRun(db: SupabaseClient, runRow: any, run: { st
     } catch {}
     for (const r of page?.organicResults ?? []) {
       const d = rootDomain(String(r?.url ?? ''));
-      if (d && !isBlocked(d) && !found.has(d)) found.set(d, { query, country });
+      if (d && !isBlocked(d) && !isSuppressed(d, removed) && !found.has(d)) found.set(d, { query, country });
     }
   }
   const rows = [...found].map(([domain, m]) => ({ domain, website: `https://${domain}`, source_query: m.query || null, country: m.country, status: 'pending' }));

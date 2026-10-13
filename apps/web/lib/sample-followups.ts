@@ -69,8 +69,9 @@ export async function draftSampleFollowup(db: SupabaseClient, r: any, n: number,
   }
 
   const unsub = unsubscribeUrl(r.email);
-  const text = `Hi,\n\n${body}\n\n${s.signoff.trim()}\n\n--\nYou asked for free leads on ${site}. Don't want these emails? Unsubscribe: ${unsub}`;
-  const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#1b1a18;font-size:15px;line-height:1.55">${esc(`Hi,\n\n${body}\n\n${s.signoff.trim()}`).replace(/\n/g, '<br>')}<p style="color:#858079;font-size:12px;margin-top:24px">You asked for free leads on ${esc(site)}. <a href="${esc(unsub)}" style="color:#858079">Unsubscribe</a></p></div>`;
+  const address = s.postal_address?.trim() ? `\n${s.postal_address.trim()}` : '';
+  const text = `Hi,\n\n${body}\n\n${s.signoff.trim()}\n\n--\nYou asked for free leads on ${site}. Don't want these emails? Unsubscribe: ${unsub}${address}`;
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#1b1a18;font-size:15px;line-height:1.55">${esc(`Hi,\n\n${body}\n\n${s.signoff.trim()}`).replace(/\n/g, '<br>')}<p style="color:#858079;font-size:12px;margin-top:24px">You asked for free leads on ${esc(site)}. <a href="${esc(unsub)}" style="color:#858079">Unsubscribe</a>${address ? `<br>${esc(address.trim()).replace(/\n/g, '<br>')}` : ''}</p></div>`;
   return { subject: `Re: Your ${r.lead_count || 10} sample leads from ${BRAND}`, text, html, leadKeys };
 }
 
@@ -82,6 +83,11 @@ export async function runSampleFollowups(db: SupabaseClient, opts: { ids?: strin
   const s = await getSettings(db);
   const tally = { sent: 0, failed: 0, stopped: 0 };
   if (!s.sample_followups_enabled && !opts.ids) return tally;
+  // CAN-SPAM: no postal address, no marketing email.
+  if (!s.postal_address?.trim()) {
+    await logJob(db, 'sample', 'Sample follow-ups paused: add your postal address in Outreach settings (US law requires it in every marketing email)', 'warn');
+    return tally;
+  }
   if (await loadMailbox(db)) await checkInbox(db);
 
   let q = db.from('sample_requests').select('*').eq('status', 'following_up').not('emailed_at', 'is', null).order('next_followup_at').limit(50);

@@ -30,6 +30,8 @@ export function SiteFooter() {
         <Link href="/terms">Terms</Link>
         <Link href="/privacy">Privacy</Link>
         <Link href="/refunds">Refunds</Link>
+        <Link href="/remove">Remove my business</Link>
+        <Link href="/remove">Do not sell or share my information</Link>
         {email && <a href={`mailto:${email}`}>{email}</a>}
       </div>
     </footer>

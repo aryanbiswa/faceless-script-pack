@@ -111,6 +111,12 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
       <PageHead title="Outreach" sub="Agencies that sell to Shopify brands, each with an email ready. Review, tick, and send from your own email.">
         <InboxStatus lastCheck={s.last_inbox_check} ready={gmailReady} />
       </PageHead>
+      {!s.postal_address?.trim() && (
+        <div className="card card-body" style={{ marginBottom: 16, borderColor: 'var(--accent)', background: 'var(--accent-soft)' }}>
+          <b>Add your postal address before sending.</b> US law (CAN-SPAM) requires a real postal address in every sales email, so sending and sample follow-ups are paused until it is set.
+          {' '}Add it under <a href="/admin/outreach#settings">Outreach settings</a>. Any address where you receive mail works, including a PO box or virtual mailbox.
+        </div>
+      )}
 
       {!gmailReady && (
         <div className="card" style={{ marginBottom: 16 }}>
@@ -311,7 +317,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
             </div>          </div>
         </div>
 
-        <details className="card">
+        <details className="card" id="settings" open={!s.postal_address?.trim()}>
           <summary className="card-head" style={{ cursor: 'pointer', borderBottom: 0 }}><h2>Outreach settings</h2></summary>
           <div className="card-body" style={{ borderTop: '1px solid var(--border)' }}>
             <form action={saveSettings} className="stack" style={{ gap: 14 }}>
@@ -324,7 +330,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
               <label className="check"><input type="checkbox" name="finder_enabled" defaultChecked={s.finder_enabled} />Find new agencies every night (uses Apify credit, about {money(monthly)} a month)</label>
               <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
                 <div><label className="field">Sign-off (end of every email)</label><textarea className="plain" name="signoff" rows={3} defaultValue={s.signoff} /></div>
-                <div><label className="field">Business postal address (optional; US law expects one in sales emails)</label><textarea className="plain" name="postal_address" rows={3} defaultValue={s.postal_address ?? ''} /></div>
+                <div><label className="field">Business postal address (required: US law needs one in every sales email)</label><textarea className="plain" name="postal_address" rows={3} defaultValue={s.postal_address ?? ''} /></div>
               </div>
               <div className="form-grid" style={{ gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 1fr)' }}>
                 <div><label className="field">Google searches, one per line</label><textarea className="plain" name="queries" rows={10} defaultValue={s.queries.join('\n')} /></div>
