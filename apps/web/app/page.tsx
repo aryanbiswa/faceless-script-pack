@@ -4,6 +4,8 @@ import { IconCheck, IconGap, IconMegaphone, IconPen, IconStore } from '@/compone
 import { createAdminClient, isConfigured } from '@/lib/supabase';
 import { formatDay, maskEmail } from '@/lib/format';
 import { EVERY_PLAN, PLANS, perLead } from '@/lib/plans';
+import { PRICE_IDS, checkoutReady } from '@/lib/paddle';
+import CheckoutButton from '@/components/checkout-button';
 
 export const revalidate = 3600;
 
@@ -21,6 +23,7 @@ async function latestLeads() {
 
 export default async function Home() {
   const leads = await latestLeads();
+  const payable = checkoutReady();
   const scanDate = leads.length ? formatDay(leads.map((l: any) => l.created_at).sort().at(-1)) : null;
 
   return (
@@ -124,7 +127,14 @@ export default async function Home() {
                   </div>
                   <p className="plan-who">{p.who}</p>
                   <ul>{p.items.map((i) => <li key={i}><IconCheck />{i}</li>)}</ul>
-                  <a className={`btn${p.popular ? '' : ' secondary'}`} href="#sample">Start with 10 free leads</a>
+                  {payable ? (
+                    <div className="stack" style={{ gap: 8, marginTop: 'auto' }}>
+                      <CheckoutButton priceId={PRICE_IDS[p.id]!} label={`Choose ${p.name}`} className={`btn${p.popular ? '' : ' secondary'}`} askNiche />
+                      <a className="small" href="#sample" style={{ textAlign: 'center' }}>or try 10 free leads first</a>
+                    </div>
+                  ) : (
+                    <a className={`btn${p.popular ? '' : ' secondary'}`} href="#sample">Start with 10 free leads</a>
+                  )}
                 </div>
               ))}
             </div>

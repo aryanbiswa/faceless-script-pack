@@ -410,7 +410,7 @@ Follow these in order, word by word. In the steps, **NEWDOMAIN.com** means your 
 ---
 
 ## 13. Still to do
-1. **Payments:** a step-by-step session together. Until then, invoice by PayPal or Wise and mark the client "active".
+1. **Payments:** Paddle is built in (section 15). It switches on once your Paddle account is approved and the keys are in Vercel. Until then, invoice by PayPal or Wise and mark the client "active".
 2. **Get the first clients.** Use Admin, then Outreach (section 14). `OUTREACH.md` has the sales advice.
 3. **Optional:** a Gemini key for AI-written first lines (section 8).
 4. **Optional:** reply as support@daure.in from Gmail (section 6c).
@@ -482,3 +482,37 @@ Daure sends from an email you choose and reads that inbox for replies. For Gmail
 | "Agency finder: all searches are done" | Add new search phrases in settings |
 | A reply wasn't picked up | Click **Check replies**. If the agency replied from a different address, open the Waiting tab and handle it by hand in Gmail |
 | Finder runs fail | Admin, then Logs. Usually Apify credit (section 11, "Out of Apify credit") |
+
+## 15. Payments (Paddle)
+
+**Why Paddle:**
+- Stripe only accepts new Indian accounts by invitation.
+- Dodo Payments bans "lead scraping" businesses.
+- Paddle is the "merchant of record": it charges the card, pays US sales tax and EU VAT for you, and sends the money to your Indian bank. The fee is 5% + $0.50 per payment.
+
+**How it works once it's on:**
+- Each **homepage** plan card gets a button: "Choose Starter", "Choose Pro" or "Choose Agency". The buyer types their niche, then pays in Paddle's window.
+- Paddle tells the website (`/api/webhooks/paddle`), and the website:
+  - creates the client with that plan and niche, set to **active**;
+  - emails the client their login;
+  - records the payment on Overview.
+- People you made clients by hand (status trial) see "Pay for Pro" or "Subscribe to..." on their **Plan and billing** page.
+- Paying clients get a **Manage billing** link there, to change their card, see invoices or cancel.
+- Plan changes, failed cards and cancellations update the client on their own.
+- The buyer lands on `daure.in/thanks`.
+
+**Settings in Vercel** (the buttons stay hidden until all of them are set):
+
+| Name | What it is | Secret? |
+|---|---|---|
+| `NEXT_PUBLIC_PADDLE_ENV` | `sandbox` for testing, `production` for real money | no |
+| `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` | Paddle > Developer tools > Authentication > client-side token | no (public by design) |
+| `NEXT_PUBLIC_PADDLE_PRICE_STARTER`, `_PRO`, `_AGENCY` | The `pri_...` id of each price in Paddle > Catalog | no |
+| `PADDLE_API_KEY` | Paddle > Developer tools > Authentication > API key | **YES** |
+| `PADDLE_WEBHOOK_SECRET` | Paddle > Developer tools > Notifications > the destination's secret key | **YES** |
+
+**In Paddle:**
+- Create the notification destination: URL `https://daure.in/api/webhooks/paddle`, with the events `subscription.*` and `transaction.completed`.
+- Set the default payment link to `https://daure.in`.
+- Add daure.in under Checkout > Website approval.
+
