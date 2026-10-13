@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase';
 import { logJob } from '@/lib/log';
 import { startScraper } from '@/lib/runs';
 import { crawlPending, getSettings, startAgencySearch } from '@/lib/outreach';
-import { checkInbox, gmailConfigured } from '@/lib/gmail';
+import { checkInbox, loadMailbox } from '@/lib/mailbox';
 
 export const maxDuration = 300;
 
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
 async function nightlyOutreach(db: ReturnType<typeof createAdminClient>) {
   const out: Record<string, unknown> = {};
   try {
-    if (gmailConfigured()) out.inbox = await checkInbox(db);
+    if (await loadMailbox(db)) out.inbox = await checkInbox(db);
     // Websites left over from earlier searches, then tonight's search (its results arrive via the webhook).
     out.crawl = await crawlPending(db, { budgetMs: 150_000, limit: 80 });
     const s = await getSettings(db);

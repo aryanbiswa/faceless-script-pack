@@ -45,7 +45,7 @@ export function CrawlRunner({ pending }: { pending: number }) {
   );
 }
 
-/** Checks Gmail for replies when the page opens (at most every 10 minutes), plus a manual button. */
+/** Checks the inbox for replies when the page opens (at most every 10 minutes), plus a manual button. */
 export function InboxStatus({ lastCheck, ready }: { lastCheck: string | null; ready: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -56,7 +56,7 @@ export function InboxStatus({ lastCheck, ready }: { lastCheck: string | null; re
     setBusy(true);
     const r = await checkInboxNow();
     setBusy(false);
-    setNote(r.ok ? (r.replies || r.bounces ? `${r.replies} new repl${r.replies === 1 ? 'y' : 'ies'}, ${r.bounces} bounce${r.bounces === 1 ? '' : 's'}` : 'No new replies') : `Gmail check failed: ${r.error}`);
+    setNote(r.ok ? (r.replies || r.bounces ? `${r.replies} new repl${r.replies === 1 ? 'y' : 'ies'}, ${r.bounces} bounce${r.bounces === 1 ? '' : 's'}` : 'No new replies') : `Inbox check failed: ${r.error}`);
     router.refresh();
   }
 
@@ -70,7 +70,7 @@ export function InboxStatus({ lastCheck, ready }: { lastCheck: string | null; re
   const ago = lastCheck ? Math.round((Date.now() - Date.parse(lastCheck)) / 60_000) : null;
   return (
     <div className="row" style={{ gap: 8 }}>
-      <span className="small muted">{busy ? 'Checking Gmail for replies...' : note || (ago == null ? 'Replies not checked yet' : `Replies checked ${ago < 1 ? 'just now' : ago < 60 ? `${ago} min ago` : `${Math.round(ago / 60)} h ago`}`)}</span>
+      <span className="small muted">{busy ? 'Checking your inbox for replies...' : note || (ago == null ? 'Replies not checked yet' : `Replies checked ${ago < 1 ? 'just now' : ago < 60 ? `${ago} min ago` : `${Math.round(ago / 60)} h ago`}`)}</span>
       <button type="button" className="secondary sm" disabled={busy} onClick={check}><IconRefresh />Check replies</button>
     </div>
   );

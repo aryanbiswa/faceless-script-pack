@@ -70,10 +70,10 @@ export default function SendQueue({ items, kind, left, gmailReady, gmailUser }: 
     let failed = 0;
     let stopMsg = '';
     if (kind === 'followup') {
-      setStatusText('Checking your Gmail for replies first...');
+      setStatusText('Checking your inbox for replies first...');
       const r = await prepareFollowups();
       if (!r.ok) {
-        setStatusText(`Could not check Gmail: ${r.error}. Nothing was sent.`);
+        setStatusText(`Could not check your inbox for replies: ${r.error}. Nothing was sent.`);
         setRunning(false);
         return;
       }
@@ -132,7 +132,7 @@ export default function SendQueue({ items, kind, left, gmailReady, gmailUser }: 
         ) : (
           <>
             {status && <span className="small text-2">{status}</span>}
-            <button type="button" disabled={!gmailReady || !willSend} onClick={() => setConfirming(true)} title={!gmailReady ? 'Connect Gmail first' : undefined}>
+            <button type="button" disabled={!gmailReady || !willSend} onClick={() => setConfirming(true)} title={!gmailReady ? 'Add your sending email first (box at the top)' : undefined}>
               <IconMail />Send {willSend || ''} {kind === 'followup' ? 'follow-up' : 'email'}{willSend === 1 ? '' : 's'}
             </button>
           </>
@@ -177,7 +177,7 @@ export default function SendQueue({ items, kind, left, gmailReady, gmailUser }: 
                 </div>
                 <label className="field" style={{ marginTop: 10 }}>Message</label>
                 <textarea className="plain" rows={kind === 'first' ? 13 : 7} value={v.body} disabled={running} onChange={(e) => edit(i, { body: e.target.value })} />
-                {kind === 'followup' && <div className="small muted" style={{ marginTop: 6 }}>Goes out as a reply in the same Gmail thread, with your first email quoted below it.</div>}
+                {kind === 'followup' && <div className="small muted" style={{ marginTop: 6 }}>Goes out as a reply in the same email thread, with your first email quoted below it.</div>}
                 {i.source && kind === 'first' && <div className="small muted" style={{ marginTop: 6 }}>Found by searching &quot;{i.source}&quot;</div>}
               </div>
             )}

@@ -7,11 +7,12 @@ import { getRun } from '@/lib/apify';
 import { ingestRun } from '@/lib/runs';
 import { logJob } from '@/lib/log';
 import { formatDateTime, formatDay, money } from '@/lib/format';
-import { gmailConfigured, gmailUser } from '@/lib/gmail';
+import { PROVIDERS, mailboxInfo } from '@/lib/mailbox';
 import { PRICE_PER_SEARCH_PAGE, TYPE_LABEL, getSettings, nicheStats, searchPlan, sentLast24h, type AgencyType } from '@/lib/outreach';
 import SendQueue, { type QueueItem } from './send-queue';
 import { CrawlRunner, InboxStatus } from './tools';
-import { addByHand, findNow, makeClient, redraftAll, saveEmail, saveSettings, sendSample, sendTest, setStatus } from './actions';
+import MailboxForm from './mailbox-form';
+import { addByHand, disconnectMailbox, findNow, makeClient, redraftAll, saveEmail, saveSettings, sendSample, sendTest, setStatus } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -65,17 +66,20 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
   const tab: Tab = TABS.find((t) => t.key === asked)?.key ?? 'ready';
   if (process.env.APIFY_TOKEN) await syncSearchRuns(db);
 
-  const [s, used, stats, prospectsRes, pendingRes, runsRes] = await Promise.all([
+  const [s, used, stats, prospectsRes, pendingRes, runsRes, mailbox] = await Promise.all([
     getSettings(db),
     sentLast24h(db),
     nicheStats(db),
     db.from('prospects').select('*').neq('status', 'pending').order('updated_at', { ascending: false }).limit(3000),
     db.from('prospects').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     db.from('scrape_runs').select('*').eq('kind', 'agencies').order('started_at', { ascending: false }).limit(5),
+    mailboxInfo(db),
   ]);
   const all = prospectsRes.data ?? [];
   const pending = pendingRes.count ?? 0;
-  const gmailReady = gmailConfigured();
+  const gmailReady = !!mailbox;
+  const fromEmail = mailbox?.email ?? '';
+  const providerList = Object.entries(PROVIDERS).map(([key, p]) => ({ key, label: p.label }));
   const left = Math.max(0, s.daily_limit - used);
   const dueBefore = Date.now() - s.followup_days * 86_400_000;
 
@@ -103,7 +107,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHead title="Outreach" sub="Agencies that sell to Shopify brands, each with an email ready. Review, tick, and send from your Gmail.">
+      <PageHead title="Outreach" sub="Agencies that sell to Shopify brands, each with an email ready. Review, tick, and send from your own email.">
         <InboxStatus lastCheck={s.last_inbox_check} ready={gmailReady} />
       </PageHead>
 
@@ -111,18 +115,11 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
         <div className="card" style={{ marginBottom: 16 }}>
           <div className="card-head">
             <div className="icon-box"><IconMail /></div>
-            <div><h2>Connect your Gmail to send</h2><div className="sub">Everything else works already. Sending needs a Gmail app password (a separate password just for Daure).</div></div>
+            <div><h2>Your sending email</h2><div className="sub">Add the email Daure should send from. Replies come back to that inbox, and Daure reads them to see who answered.</div></div>
           </div>
-          <div className="card-body">
-            <ol className="steps-list">
-              <li>Open <a href="https://myaccount.google.com/signinoptions/twosv" target="_blank" rel="noreferrer">2-Step Verification</a> for the Gmail you want to send from, and turn it on if it is off.</li>
-              <li>Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">App passwords</a>, type the name <b>Daure</b>, click <b>Create</b>, and copy the 16-letter password.</li>
-              <li>In Vercel, add <code>GMAIL_USER</code> (that Gmail address) and <code>GMAIL_APP_PASSWORD</code> (the 16 letters) under Settings, Environment Variables, then redeploy. GUIDE.md section 14 has each click.</li>
-            </ol>
-          </div>
+          <div className="card-body"><MailboxForm providers={providerList} replacing={false} /></div>
         </div>
       )}
-
       <div className="kpis" style={{ marginBottom: 16 }}>
         {kpis.map((k) => (
           <div key={k.label} className="card kpi">
@@ -150,12 +147,12 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
               Numbers in the emails come from stores found in the last 30 days{stats.length ? ` (${stats.map((n) => `${n.niche}: ${n.total}`).join(', ')})` : ', and none were found yet, so the emails leave numbers out'}.
               <form action={redraftAll}><SubmitButton className="ghost sm" pending="Rewriting..."><IconRefresh />Rewrite all with latest numbers</SubmitButton></form>
             </div>
-            <SendQueue items={groups.ready.map(toItem)} kind="first" left={left} gmailReady={gmailReady} gmailUser={gmailUser()} />
+            <SendQueue items={groups.ready.map(toItem)} kind="first" left={left} gmailReady={gmailReady} gmailUser={fromEmail} />
           </>
         ) : <Empty text={pending ? 'Agencies are waiting to be checked. Click "Check them now" above.' : 'No agencies ready yet. Click "Find agencies now" below, or add one by hand.'} />)}
 
         {tab === 'followups' && (groups.followups.length
-          ? <SendQueue items={groups.followups.map(toItem)} kind="followup" left={left} gmailReady={gmailReady} gmailUser={gmailUser()} />
+          ? <SendQueue items={groups.followups.map(toItem)} kind="followup" left={left} gmailReady={gmailReady} gmailUser={fromEmail} />
           : <Empty text={`Nothing due. Agencies that haven't replied ${s.followup_days} days after your first email show up here, once.`} />)}
 
         {tab === 'waiting' && (
@@ -180,7 +177,9 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
             <div className="card-head">
               <div><h3>{p.company || p.domain}</h3><div className="sub">{p.email} · replied {formatDay(p.replied_at)}{p.status === 'interested' ? ' · sample sent' : ''}</div></div>
               <span className="spacer" />
-              <a className="btn secondary sm" href={`https://mail.google.com/mail/u/0/#search/${encodeURIComponent(`from:${p.email} OR to:${p.email}`)}`} target="_blank" rel="noreferrer"><IconExternal />Open in Gmail</a>
+              {mailbox?.provider === 'gmail' && (
+                <a className="btn secondary sm" href={`https://mail.google.com/mail/u/0/#search/${encodeURIComponent(`from:${p.email} OR to:${p.email}`)}`} target="_blank" rel="noreferrer"><IconExternal />Open in Gmail</a>
+              )}
             </div>
             <div className="card-body stack" style={{ gap: 12 }}>
               {p.reply_snippet && <blockquote className="reply">{p.reply_snippet}</blockquote>}
@@ -197,10 +196,10 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
                 </form>
                 <QuickStatus id={p.id} status="not_interested" label="Not interested" />
               </div>
-              <div className="small muted">The sample goes out as a reply in the same Gmail thread. When they agree to pay, click Make client, then invoice and invite them from Clients.</div>
+              <div className="small muted">The sample goes out as a reply in the same email thread. When they agree to pay, click Make client, then invoice and invite them from Clients.</div>
             </div>
           </div>
-        )) : <Empty text="No replies yet. Replies are picked up from your Gmail automatically." />)}
+        )) : <Empty text="No replies yet. Replies are picked up from your inbox automatically." />)}
 
         {tab === 'noemail' && (
           <div className="card"><div className="table-wrap"><table>
@@ -289,14 +288,23 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
               </div>
             </div>
             <div className="card">
-              <div className="card-head"><div><h2>Gmail</h2><div className="sub">{gmailReady ? `Emails go out from ${gmailUser()} and show in its Sent folder.` : 'Not connected yet (see the steps at the top).'}</div></div></div>
-              {gmailReady && (
-                <div className="card-body">
-                  <form action={sendTest}><SubmitButton className="secondary sm" pending="Sending..."><IconMail />Send a test email to myself</SubmitButton></form>
+              <div className="card-head">
+                <div className="icon-box"><IconMail /></div>
+                <div><h2>Your sending email</h2><div className="sub">{mailbox ? `Sending from ${mailbox.email}${mailbox.verifiedAt ? `, connected ${formatDay(mailbox.verifiedAt)}` : ''}. Sent emails show in that inbox's Sent folder.` : 'Not connected yet (see the box at the top).'}</div></div>
+              </div>
+              {mailbox && (
+                <div className="card-body stack" style={{ gap: 12 }}>
+                  <div className="row">
+                    <form action={sendTest}><SubmitButton className="secondary sm" pending="Sending..."><IconMail />Send a test email to myself</SubmitButton></form>
+                    {!mailbox.fromEnv && <form action={disconnectMailbox}><SubmitButton className="ghost sm" pending="Removing...">Disconnect</SubmitButton></form>}
+                  </div>
+                  <details>
+                    <summary className="small" style={{ cursor: 'pointer', color: 'var(--accent-strong)', fontWeight: 600 }}>Use a different email</summary>
+                    <div style={{ marginTop: 12 }}><MailboxForm providers={providerList} replacing /></div>
+                  </details>
                 </div>
               )}
-            </div>
-          </div>
+            </div>          </div>
         </div>
 
         <details className="card">

@@ -6,7 +6,8 @@ import { requireAdmin } from '@/lib/auth';
 import { logJob } from '@/lib/log';
 import { esc, leadsTableHtml } from '@/lib/email';
 import { pickSampleLeads } from '@/lib/samples';
-import { checkInbox, gmailUser, sendGmail } from '@/lib/gmail';
+import { PROVIDERS, checkInbox, mailboxInfo, sendFromMailbox, verifyMailbox } from '@/lib/mailbox';
+import { encryptSecret } from '@/lib/crypto';
 import { addAgency, crawlPending, draftFollowup, getSettings, quoteOriginal, redraftReady, sentLast24h, startAgencySearch } from '@/lib/outreach';
 
 const PATH = '/admin/outreach';
@@ -14,7 +15,7 @@ const EMAIL_OK = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i;
 
 export interface SendResult { ok: boolean; error?: string; stop?: boolean; left: number }
 
-/** Send one first email or follow-up from the admin's Gmail. The browser calls this once per selected agency. */
+/** Send one first email or follow-up from the connected mailbox. The browser calls this once per selected agency. */
 export async function sendOne(input: { id: string; kind: 'first' | 'followup'; email: string; subject: string; body: string }): Promise<SendResult> {
   const { db } = await requireAdmin();
   const s = await getSettings(db);
@@ -39,10 +40,10 @@ export async function sendOne(input: { id: string; kind: 'first' | 'followup'; e
     if (!p.sent_at || Date.parse(p.sent_at) > Date.now() - s.followup_days * 86_400_000) return { ok: false, left, error: `${name}: the follow-up isn't due yet.` };
     inReplyTo = p.last_message_id ?? null;
     const { data: first } = await db.from('outreach_messages').select('body, sent_at').eq('prospect_id', p.id).eq('kind', 'first').is('error', null).order('sent_at').limit(1).maybeSingle();
-    if (first?.body) text += quoteOriginal(first.sent_at, s.sender_name, gmailUser(), first.body);
+    if (first?.body) text += quoteOriginal(first.sent_at, s.sender_name, (await mailboxInfo(db))?.email ?? '', first.body);
   }
 
-  const r = await sendGmail({ to: email, fromName: s.sender_name, subject, text, inReplyTo });
+  const r = await sendFromMailbox(db, { to: email, fromName: s.sender_name, subject, text, inReplyTo });
   await db.from('outreach_messages').insert({ prospect_id: p.id, kind: input.kind, to_email: email, subject, body: text, message_id: r.ok ? r.messageId : null, error: r.ok ? null : r.error });
   if (!r.ok) {
     await logJob(db, 'outreach', `Email to ${email} failed: ${r.error}`, 'error');
@@ -157,18 +158,68 @@ export async function saveSettings(formData: FormData) {
 export async function sendTest() {
   const { db } = await requireAdmin();
   const s = await getSettings(db);
+  const me = (await mailboxInfo(db))?.email;
+  if (!me) return revalidatePath(PATH);
   const { data: sample } = await db.from('prospects').select('subject, body').eq('status', 'new').limit(1).maybeSingle();
-  const r = await sendGmail({
-    to: gmailUser(),
+  const r = await sendFromMailbox(db, {
+    to: me,
     fromName: s.sender_name,
     subject: `Test: ${sample?.subject ?? 'Daure outreach is connected'}`,
-    text: sample?.body ?? `Gmail is connected. Outreach emails will come from this address.\n\n${s.signoff}`,
+    text: sample?.body ?? `Your email is connected. Outreach emails will come from this address.\n\n${s.signoff}`,
   });
-  await db.from('outreach_messages').insert({ kind: 'test', to_email: gmailUser(), subject: 'Test', message_id: r.ok ? r.messageId : null, error: r.ok ? null : r.error });
-  await logJob(db, 'outreach', r.ok ? `Test email sent to ${gmailUser()}` : `Test email failed: ${r.error}`, r.ok ? 'info' : 'error');
+  await db.from('outreach_messages').insert({ kind: 'test', to_email: me, subject: 'Test', message_id: r.ok ? r.messageId : null, error: r.ok ? null : r.error });
+  await logJob(db, 'outreach', r.ok ? `Test email sent to ${me}` : `Test email failed: ${r.error}`, r.ok ? 'info' : 'error');
   revalidatePath(PATH);
 }
 
+export interface ConnectState { ok?: boolean; error?: string }
+
+/** Save the sending email + password, but only after logging in to send and read mail with them. */
+export async function connectMailbox(_prev: ConnectState, formData: FormData): Promise<ConnectState> {
+  const { db } = await requireAdmin();
+  const email = String(formData.get('email') ?? '').trim().toLowerCase();
+  const provider = String(formData.get('provider') ?? 'gmail');
+  // Google shows app passwords as 4 groups of 4 letters; spaces aren't part of the password.
+  const raw = String(formData.get('password') ?? '');
+  const password = provider === 'gmail' ? raw.replace(/\s+/g, '') : raw.trim();
+  if (!EMAIL_OK.test(email)) return { error: 'Enter a valid email address.' };
+  if (!password) return { error: 'Enter the password.' };
+  const preset = PROVIDERS[provider];
+  const custom = {
+    smtpHost: String(formData.get('smtp_host') ?? '').trim(),
+    smtpPort: Number(formData.get('smtp_port')) || 465,
+    imapHost: String(formData.get('imap_host') ?? '').trim(),
+    imapPort: Number(formData.get('imap_port')) || 993,
+  };
+  const servers = preset ?? custom;
+  if (!servers.smtpHost || !servers.imapHost) return { error: 'For "Other provider", fill in the sending (SMTP) and reading (IMAP) server names.' };
+  if (provider === 'gmail' && password.length !== 16) return { error: 'A Gmail app password is exactly 16 letters. Your normal Gmail password will not work here. Create one at myaccount.google.com/apppasswords.' };
+
+  const box = { email, password, provider: preset ? provider : 'other', ...servers };
+  const check = await verifyMailbox(box);
+  if (!check.ok) {
+    await logJob(db, 'outreach', `Connecting ${email} failed: ${check.error}`, 'warn');
+    return { error: check.error };
+  }
+  const { error } = await db.from('outreach_mailbox').upsert({
+    id: 1, email, provider: box.provider, password_enc: encryptSecret(password),
+    smtp_host: box.smtpHost, smtp_port: box.smtpPort, imap_host: box.imapHost, imap_port: box.imapPort,
+    verified_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+  });
+  if (error) return { error: `Could not save: ${error.message}` };
+  // Replies are matched from the moment this mailbox is connected.
+  await db.from('outreach_settings').update({ last_inbox_check: null }).eq('id', 1);
+  await logJob(db, 'outreach', `Sending email connected: ${email}`);
+  revalidatePath(PATH);
+  return { ok: true };
+}
+
+export async function disconnectMailbox() {
+  const { db } = await requireAdmin();
+  await db.from('outreach_mailbox').delete().eq('id', 1);
+  await logJob(db, 'outreach', 'Sending email disconnected (password deleted)');
+  revalidatePath(PATH);
+}
 /** Reply in the same Gmail thread with 10 real stores from their niche. */
 export async function sendSample(formData: FormData) {
   const { db } = await requireAdmin();
@@ -187,7 +238,7 @@ export async function sendSample(formData: FormData) {
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#1b1a18;font-size:14px;line-height:1.5"><p>${esc(hi)}</p><p>Here are ${esc(what)} running Meta ads right now. For each one: the store, how many ads they're running, a public contact email where there is one, and a first line you could send them.</p>${leadsTableHtml(leads)}<p>I send a fresh list like this every Monday, matched to the niches you pick, for $49 a month. Want me to set you up?</p><p>${signoffHtml}</p></div>`;
   const text = `${hi}\n\nHere are ${what} running Meta ads right now:\n\n${leads.map((l: any, i: number) => `${i + 1}. ${l.company} (${String(l.website ?? '').replace(/^https?:\/\//, '')}): ${l.raw?.adsCount ?? 0} ads, ${l.email ?? 'no public email'}`).join('\n')}\n\nI send a fresh list like this every Monday, matched to the niches you pick, for $49 a month. Want me to set you up?\n\n${s.signoff}`;
   const subject = `Re: ${p.thread_subject ?? 'Shopify brands running Meta ads'}`.replace(/^(Re:\s*)+/i, 'Re: ');
-  const r = await sendGmail({ to: p.email, fromName: s.sender_name, subject, text, html, inReplyTo: p.last_message_id });
+  const r = await sendFromMailbox(db, { to: p.email, fromName: s.sender_name, subject, text, html, inReplyTo: p.last_message_id });
   await db.from('outreach_messages').insert({ prospect_id: p.id, kind: 'sample', to_email: p.email, subject, body: text, message_id: r.ok ? r.messageId : null, error: r.ok ? null : r.error });
   if (r.ok) await db.from('prospects').update({ status: 'interested', pitch_niche: niche, last_message_id: r.messageId, updated_at: new Date().toISOString() }).eq('id', p.id);
   await logJob(db, 'outreach', r.ok ? `Sent ${leads.length} sample leads (${niche}) to ${p.email}` : `Sample to ${p.email} failed: ${r.error}`, r.ok ? 'info' : 'error');

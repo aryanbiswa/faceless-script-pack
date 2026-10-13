@@ -363,7 +363,7 @@ Follow these in order, word by word. In the steps, **NEWDOMAIN.com** means your 
 | Apify token | apify.com, then Settings, then API & Integrations | Vercel `APIFY_TOKEN`, then redeploy |
 | Supabase secret key | Supabase, then Project Settings, then API Keys, then create a new secret key, then delete the old one | Vercel `SUPABASE_SECRET_KEY`, then redeploy |
 | Webhook or cron secret | Make up any long random text (40+ characters) | Vercel `APIFY_WEBHOOK_SECRET` or `CRON_SECRET`, then redeploy |
-| Gmail app password | myaccount.google.com/apppasswords: delete the "Daure" one, create a new one | Vercel `GMAIL_APP_PASSWORD`, then redeploy |
+| Outreach email password | myaccount.google.com/apppasswords: delete the "Daure" one, create a new one | Admin, then Outreach, then Your sending email, then Use a different email |
 
 ### Out of Apify credit
 - Free credit is $5 per month and resets on the 4th.
@@ -416,20 +416,24 @@ Follow these in order, word by word. In the steps, **NEWDOMAIN.com** means your 
 | Replies | Reads your Gmail over IMAP (All Mail, last few days): a reply moves the agency to Replies, "no"/"not interested" closes it, "remove me"/"unsubscribe" marks Do not contact, bounces mark Bounced. Out-of-office replies are ignored. Runs when you open the page, before follow-ups go out, and every night | `checkInbox` |
 | Tables | `prospects`, `outreach_messages`, `outreach_settings` (+ `scrape_runs.kind`) | `packages/db/migrations/0002_outreach.sql` |
 
-### One-time setup: connect your Gmail (10 minutes)
-You need a Gmail **app password**: a separate 16-letter password that only Daure uses. It can be deleted any time without touching your normal password.
+### One-time setup: add your sending email (10 minutes)
+Daure sends from an email you choose and reads that inbox for replies. For Gmail you need an **app password**: a separate 16-letter password that only Daure uses. You can delete it any time without touching your normal password.
 
-1. Decide which Gmail sends the emails. Replies come back to that Gmail.
-2. Sign in to that Gmail in Chrome. Open **https://myaccount.google.com/signinoptions/twosv**. If 2-Step Verification is **Off**, click **Turn on 2-Step Verification** and follow Google's steps (it texts your phone).
-3. Open **https://myaccount.google.com/apppasswords**.
-4. In **App name**, type `Daure`. Click **Create**.
-5. Google shows a 16-letter password in a yellow box. Copy it. Don't share it in any chat.
-6. Go to **vercel.com, open adsignal-leads, then Settings, then Environment Variables**:
-   - Add `GMAIL_USER` = your Gmail address. Environments: Production. Save.
-   - Add `GMAIL_APP_PASSWORD` = the 16 letters (spaces don't matter). Tick **Sensitive**. Environments: Production. Save.
-7. Redeploy (section 11, "Redeploy").
-8. Open **daure.in/admin/outreach**. The "Connect your Gmail" box is gone. Click **Send a test email to myself** and check your inbox.
+1. Decide which email sends. Replies come back to that inbox.
+2. **If it's Gmail:** sign in to that Gmail in Chrome.
+   - Open **https://myaccount.google.com/signinoptions/twosv**. If 2-Step Verification is **Off**, click **Turn on 2-Step Verification** and follow Google's steps.
+   - Open **https://myaccount.google.com/apppasswords**, type `Daure` in **App name**, click **Create**, and copy the 16 letters.
+3. Open **daure.in/admin/outreach**. At the top is the box **Your sending email**:
+   - **Email provider:** Gmail or Google Workspace (or Zoho, or Other provider with its server names).
+   - **Email address:** the address from step 1.
+   - **Password:** paste the app password.
+   - Click **Test and connect**.
+4. Daure logs in to send and to read mail with it. If it works you see "Connected", and the password is saved **encrypted**. If not, it tells you why (most often: you used your normal Gmail password instead of the app password).
+5. In the **Your sending email** card, click **Send a test email to myself** and check that inbox.
 
+**Changing or removing it later:** in the **Your sending email** card, click **Use a different email** (tested before it replaces the old one) or **Disconnect** (deletes the saved password).
+
+**Technical:** the password is encrypted with AES-256-GCM before it is stored in the `outreach_mailbox` table. The key is the `APP_ENCRYPTION_KEY` environment variable in Vercel and `.env.local`, never the database. If that key is ever changed, re-enter the password once. `GMAIL_USER` and `GMAIL_APP_PASSWORD` env vars still work as a fallback if nothing is saved.
 ### Daily routine (about 10 minutes)
 1. Open **daure.in/admin/outreach**. Replies are checked automatically.
 2. **Replies** tab first. For each reply:
@@ -456,7 +460,7 @@ You need a Gmail **app password**: a separate 16-letter password that only Daure
 ### If something goes wrong
 | Problem | Fix |
 |---|---|
-| "Gmail rejected the login" | The app password was deleted or mistyped. Make a new one (steps 3 to 7) |
+| "password is wrong" when sending | The app password was deleted or changed. Make a new one and enter it with **Use a different email** |
 | "Daily limit reached" | Normal. The rest wait until tomorrow. Change the limit in settings (max 50) |
 | "Agency finder: all searches are done" | Add new search phrases in settings |
 | A reply wasn't picked up | Click **Check replies**. If the agency replied from a different address, open the Waiting tab and handle it by hand in Gmail |
