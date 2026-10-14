@@ -344,7 +344,8 @@ export function findFounderName(text: string): string | null {
     /\b([A-Z][a-z]{1,14})\s+[A-Z][a-zA-Z'-]{1,20}\s*[,|·•\-–—]?\s*(?:Co-?[Ff]ounder|Founder|CEO|Owner|Managing Director|Principal)\b/g,
     /\b(?:Co-?[Ff]ounder|Founder|CEO|Owner)(?:\s*(?:&|and)\s*(?:CEO|Founder|Director|Strategist))?\s*[,:|·•\-–—]?\s*([A-Z][a-z]{1,14})\s+[A-Z][a-zA-Z'-]{1,20}\b/g,
   ];
-  for (const re of patterns) for (const m of text.matchAll(re)) if (!NOT_NAME.has(m[1])) return m[1];
+  // Two-letter matches ("De", "Al") are almost always a fragment of a longer word, not a first name.
+  for (const re of patterns) for (const m of text.matchAll(re)) if (!NOT_NAME.has(m[1]) && m[1].length >= 3) return m[1];
   if (/founder|owner|\bceo\b/i.test(text)) {
     for (const m of text.matchAll(/\b(?:I'm|I am)\s+([A-Z][a-z]{2,14})\b/g)) if (!NOT_NAME.has(m[1])) return m[1];
   }
@@ -377,7 +378,9 @@ function companyName(html: string, domain: string) {
     html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]+content=["']([^"']{2,80})["']`, 'i'))?.[1] ??
     html.match(new RegExp(`<meta[^>]+content=["']([^"']{2,80})["'][^>]+(?:property|name)=["']${prop}["']`, 'i'))?.[1];
   const og = meta('og:site_name');
-  if (og && decodeEntities(og).trim().length <= 40) return decodeEntities(og).trim();
+  // Some sites set og:site_name to a generic word like "Agency" or "Home"; fall through to the title or domain then.
+  const GENERIC = /^(agency|home|homepage|welcome|website|shop|store|blog|marketing|digital agency)$/i;
+  if (og && decodeEntities(og).trim().length <= 40 && !GENERIC.test(decodeEntities(og).trim())) return decodeEntities(og).trim();
   const base = baseName(domain);
   const title = decodeEntities(html.match(/<title[^>]*>([\s\S]{1,200}?)<\/title>/i)?.[1] ?? '').replace(/\s+/g, ' ').trim();
   const parts = title.split(/\s+[|\-–—:·•]\s+/).map((p) => p.trim()).filter((p) => p && p.length <= 40 && !/^home( ?page)?$/i.test(p));
