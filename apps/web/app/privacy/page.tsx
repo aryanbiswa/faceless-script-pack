@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy">
       <p>
-        This policy explains what personal information {BRAND} (operated by Aryan, Bengaluru, India) collects, why, and the choices you have. It covers two
+        This policy explains what personal information {BRAND} (operated by Aryan Biswa, Guwahati, Assam, India) collects, why, and the choices you have. It covers two
         groups: our customers and visitors, and the businesses that appear in our lead data.
       </p>
 

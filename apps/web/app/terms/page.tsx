@@ -8,8 +8,8 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms and Conditions">
       <p>
-        These terms govern your use of {BRAND} (the &quot;Service&quot;), a lead data subscription operated by Aryan, an individual based in Bengaluru,
-        Karnataka, India (&quot;we&quot;, &quot;us&quot;). By creating an account, requesting a sample or paying for a plan, you agree to these terms.
+        These terms govern your use of {BRAND} (the &quot;Service&quot;), a lead data subscription operated by Aryan Biswa, an individual (sole proprietor) based in Guwahati,
+        Assam, India (&quot;we&quot;, &quot;us&quot;). By creating an account, requesting a sample or paying for a plan, you agree to these terms.
       </p>
 
       <h2>1. The Service</h2>
@@ -92,7 +92,7 @@ export default function TermsPage() {
       <p>We may update these terms. If a change is material, we will email active customers at least 14 days before it takes effect.</p>
 
       <h2>13. Governing law</h2>
-      <p>These terms are governed by the laws of India. Courts in Bengaluru, Karnataka have jurisdiction, unless the law of your country requires otherwise.</p>
+      <p>These terms are governed by the laws of India. Courts in Guwahati, Assam have jurisdiction, unless the law of your country requires otherwise.</p>
 
       <h2>14. Contact</h2>
       <p>Questions about these terms: <ContactLine />.</p>
