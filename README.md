@@ -1,4 +1,4 @@
-# Daure
+# Faceless Script Pack
 
 One platform, one admin dashboard, four money engines: lead-gen service, Apify Store actors, AI video ads, and a content-channel autopilot. Built in phases; see `PROGRESS.md` for status.
 
